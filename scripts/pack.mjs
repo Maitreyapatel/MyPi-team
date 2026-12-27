@@ -23,7 +23,7 @@ try {
   const top = join(stage, name);
   mkdirSync(top);
   for (const item of [
-    ...['bin', 'docs', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
+    ...['bin', 'docs', 'README.md', 'AGENTS.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
     // The guides link to these two.
     ...['compose.yaml', '.env.example'],
   ])
