@@ -1,0 +1,38 @@
+{
+  "name": "mypi-cloud",
+  "version": "0.35.5",
+  "private": true,
+  "license": "BUSL-1.1",
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=24.22 <25"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/clean-dist.mjs && pnpm -r --if-present build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "docs:check": "node scripts/check-docs.mjs",
+    "check:style": "node scripts/check-style.mjs",
+    "check:colours": "node vendor/mypi-client/scripts/check-colours.mjs --tokens vendor/mypi-client/apps/web/src/theme/tokens.css --root apps/dashboard/src apps/dashboard/index.html apps/dashboard/computer.html apps/dashboard/docs.html apps/dashboard/pair.html",
+    "licenses": "node scripts/licenses.mjs",
+    "licenses:check": "node scripts/licenses.mjs --check",
+    "vendor:sync": "node scripts/vendor-sync.mjs",
+    "vendor:check": "node scripts/vendor-sync.mjs --check",
+    "check": "pnpm vendor:check && pnpm build && pnpm licenses:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm docs:check && pnpm check:style && pnpm check:colours",
+    "release:pack": "node scripts/release.mjs pack",
+    "release:verify": "node scripts/release.mjs verify"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.0",
+    "eslint": "10.13.0",
+    "prettier": "3.6.2",
+    "tsx": "4.20.6",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.71.2",
+    "vitest": "4.0.18"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "mypi-cloud-server",
+  "version": "0.35.5",
+  "private": true,
+  "license": "BUSL-1.1",
+  "type": "module",
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@mypi/platform": "workspace:*"
+  },
+  "bin": {
+    "mypi-cloud": "./dist/bin.js"
+  }
+}

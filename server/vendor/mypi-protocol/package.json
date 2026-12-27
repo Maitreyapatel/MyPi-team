@@ -1,0 +1,21 @@
+{
+  "name": "@mypi/protocol",
+  "version": "0.14.1",
+  "private": true,
+  "description": "A copy of MyPi's packages/protocol (MIT). Do not edit here: change it in MyPi, then `pnpm vendor:sync`.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "development": "./src/index.ts",
+    "types": "./dist/index.d.ts",
+    "default": "./dist/index.js"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  }
+}

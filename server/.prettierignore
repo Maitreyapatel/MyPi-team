@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+.tooling
+.local
+**/prompts/**
+vendor/mypi-protocol/src
+vendor/mypi-client
+vendor/lock.json

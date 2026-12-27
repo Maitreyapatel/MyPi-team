@@ -1,0 +1,175 @@
+Business Source License 1.1
+
+Parameters
+
+Licensor:             The MyPi Authors (https://mypi.orqira.dev)
+Licensed Work:        MyPi Team Server 0.35.5
+                      The Licensed Work is (c) 2026 The MyPi Authors.
+                      Parts made by others are under their own licenses, which
+                      are listed in THIRD_PARTY_NOTICES.md.
+Additional Use Grant: You may use the Licensed Work in production, free of
+                      charge, as long as all of this is true of that use:
+
+                      1. No more than ten people in your organization use it
+                         in production. A person uses it while they have an
+                         account, also if they only read, or while an agent or
+                         another program uses it for them. An agent is not
+                         counted itself, but everyone who works with it is.
+                         Guests, contractors and people who take turns count.
+                         People who only see single notes that a person or a
+                         bot posts elsewhere do not, but colleagues who work
+                         with a copy of most notes do. Each person counts
+                         once, on all your servers and in all versions
+                         together. The size of your organization does not
+                         matter.
+
+                      2. You use it for your own work or for your
+                         organization's work, including work for clients. A
+                         guest may take part.
+
+                      3. You do not run it for others: not as a hosted
+                         service, not on their own servers, and not inside or
+                         behind a product, service or agent that lets others
+                         use it. Whether anyone pays makes no difference.
+
+                      4. Your copy is a version the Licensor published, with
+                         or without changes made by you or for you, on a
+                         machine of your own, a rented or a borrowed one. A
+                         copy that someone sells you, runs for you as a
+                         service, rents out preinstalled, or offers as a
+                         product of theirs or as part of one, is not covered.
+                         The same goes for a copy that their product downloads
+                         or installs as a part of itself.
+
+                      So a product or service for others that contains the
+                      Licensed Work or gives access to it, above all one that
+                      competes with MyPi, cannot be used in production without
+                      a written agreement with the Licensor. Separate add-ons
+                      and your own internal tools are not meant. Passing on
+                      copies and changes stays allowed.
+
+                      Production use has its usual meaning: using it for real
+                      work, even if that work is a trial, a class or writing
+                      software. Testing it, trying it out or developing it,
+                      without using it for real work, is not production use.
+
+                      If you use it for your job, your organization is your
+                      employer. Companies count as one organization when one
+                      owns more than half of the other or can direct it, or
+                      when the same person or entity can do so with both.
+                      People who share a server without a common company count
+                      as one organization. A contractor may look after your
+                      server, such as the firm that looks after your
+                      computers. Someone who mainly offers, or advertises, to
+                      run or update MyPi for customers, under any name, is not
+                      such a contractor.
+
+                      If more than ten people come to use it in production,
+                      this grant goes on for everyone for 30 days from the day
+                      you learn of it, once in any twelve months. A second
+                      time, it ends on the day you learn of it. If you ask the
+                      Licensor within the 30 days, it goes on until two weeks
+                      after the answer, if that is later, but for at most 90
+                      days in all. After that, nobody may use it in production
+                      until you are ten again or have an agreement. When you
+                      go back to ten, or end any other breach, all your rights
+                      under this License begin again on that day, but not for
+                      the time before. If the Licensor asks, you say the
+                      highest number of people who used it in production in
+                      the last twelve months.
+
+                      NO LIABILITY. THIS GRANT IS FREE. IN RETURN, IF YOU USE
+                      THE LICENSED WORK IN PRODUCTION, THE LICENSOR IS NOT
+                      LIABLE TO YOU FOR ANY DAMAGES FROM IT, AS FAR AS THE LAW
+                      ALLOWS. THIS INCLUDES LOST DATA AND DAMAGES CAUSED BY
+                      NEGLIGENCE.
+
+                      For more than ten people, or for another use in
+                      production, ask: https://cloud.orqira.dev/contact
+
+Change Date:          Four years from the date this version is published.
+
+Change License:       Apache License, Version 2.0
+
+For information about alternative licensing arrangements for the Licensed Work,
+please visit: https://cloud.orqira.dev/contact
+
+Notice
+
+The Business Source License (this document, or the “License”) is not an Open
+Source license. However, the Licensed Work will eventually be made available
+under an Open Source License, as stated in this License.
+
+License text copyright (c) 2017 MariaDB Corporation Ab, All Rights Reserved.
+“Business Source License” is a trademark of MariaDB Corporation Ab.
+
+-----------------------------------------------------------------------------
+
+Business Source License 1.1
+
+Terms
+
+The Licensor hereby grants you the right to copy, modify, create derivative
+works, redistribute, and make non-production use of the Licensed Work. The
+Licensor may make an Additional Use Grant, above, permitting limited
+production use.
+
+Effective on the Change Date, or the fourth anniversary of the first publicly
+available distribution of a specific version of the Licensed Work under this
+License, whichever comes first, the Licensor hereby grants you rights under
+the terms of the Change License, and the rights granted in the paragraph
+above terminate.
+
+If your use of the Licensed Work does not comply with the requirements
+currently in effect as described in this License, you must purchase a
+commercial license from the Licensor, its affiliated entities, or authorized
+resellers, or you must refrain from using the Licensed Work.
+
+All copies of the original and modified Licensed Work, and derivative works
+of the Licensed Work, are subject to this License. This License applies
+separately for each version of the Licensed Work and the Change Date may vary
+for each version of the Licensed Work released by Licensor.
+
+You must conspicuously display this License on each original or modified copy
+of the Licensed Work. If you receive the Licensed Work in original or
+modified form from a third party, the terms and conditions set forth in this
+License apply to your use of that work.
+
+Any use of the Licensed Work in violation of this License will automatically
+terminate your rights under this License for the current and all other
+versions of the Licensed Work.
+
+This License does not grant you any right in any trademark or logo of
+Licensor or its affiliates (provided that you may use a trademark or logo of
+Licensor as expressly required by this License).
+
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSED WORK IS PROVIDED ON
+AN “AS IS” BASIS. LICENSOR HEREBY DISCLAIMS ALL WARRANTIES AND CONDITIONS,
+EXPRESS OR IMPLIED, INCLUDING (WITHOUT LIMITATION) WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND
+TITLE.
+
+MariaDB hereby grants you permission to use this License’s text to license
+your works, and to refer to it using the trademark “Business Source License”,
+as long as you comply with the Covenants of Licensor below.
+
+Covenants of Licensor
+
+In consideration of the right to use this License’s text and the “Business
+Source License” name and trademark, Licensor covenants to MariaDB, and to all
+other recipients of the licensed work to be provided by Licensor:
+
+1. To specify as the Change License the GPL Version 2.0 or any later version,
+   or a license that is compatible with GPL Version 2.0 or a later version,
+   where “compatible” means that software provided under the Change License can
+   be included in a program with software provided under GPL Version 2.0 or a
+   later version. Licensor may specify additional Change Licenses without
+   limitation.
+
+2. To either: (a) specify an additional grant of rights to use that does not
+   impose any additional restriction on the right granted in this License, as
+   the Additional Use Grant; or (b) insert the text “None”.
+
+3. To specify a Change Date.
+
+4. Not to modify this License in any other way.

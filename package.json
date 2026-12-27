@@ -1,0 +1,17 @@
+{
+  "name": "mypi-team",
+  "version": "0.35.5",
+  "private": true,
+  "license": "BUSL-1.1",
+  "description": "MyPi Team: the MyPi server for your own team, on your own machine.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22 <25"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs && node scripts/build.mjs && npm test",
+    "pack": "node scripts/pack.mjs"
+  }
+}

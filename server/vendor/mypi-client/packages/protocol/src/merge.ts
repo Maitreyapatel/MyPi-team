@@ -1,0 +1,216 @@
+import { agentDeletionProblem, agentUid, agentUidWhat, type AgentRecord } from './agent.js';
+import {
+  keyKind,
+  LIMITS,
+  patchProblem,
+  RECORD_KINDS,
+  UID,
+  type PushOp,
+  type RecordKind,
+  type TeamRecord,
+} from './records.js';
+
+/** Who sends an op, and where. */
+export interface MergeContext {
+  user: string;
+  /** Their role in the op's project; null when they are not a member. */
+  role: 'owner' | 'member' | null;
+  now: number;
+  /** A private workspace has no teammates, so nothing waits for an OK there. */
+  personal?: boolean;
+  /** The project's key (its `remote`): `me:` holds summaries and notes with a scope (API 3). */
+  key?: string;
+  /** The workspace the project is in now, checked against PushOp.workspace. */
+  workspace?: string;
+}
+/** The record after an op. The server adds the sequence number and who wrote it. */
+export interface NextRecord {
+  author: string;
+  created: number;
+  version: number;
+  deleted: boolean;
+  data: Record<string, unknown>;
+}
+export type Merge =
+  | { ok: true; action: 'create' | 'restore' | 'update' | 'delete'; next: NextRecord }
+  /** Nothing to do (deleting what is already gone). */
+  | { ok: true; action: 'none' }
+  | { ok: false; error: string; code?: string };
+
+/** What someone other than the author may change on a note. */
+const OTHERS = new Set(['status', 'supersededBy', 'held', 'conflict']);
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const waitsForOk = (kind: RecordKind, patch: Record<string, unknown>, ctx: MergeContext) =>
+  kind === 'note' && !ctx.personal && (patch.source === 'research' || patch.source === 'web');
+
+/**
+ * The sync rules, as one function: who may change what, and how two changes to one record merge.
+ * Field by field, the later change wins. When two people changed a note's text (or what replaces
+ * it) at once, the stored value stays and the other one is kept beside it as a conflict.
+ */
+export function mergeOp(old: TeamRecord | null, op: PushOp, ctx: MergeContext): Merge {
+  const refuse = (error: string, code?: string): Merge => ({
+    ok: false,
+    error,
+    ...(code ? { code } : {}),
+  });
+  if (!RECORD_KINDS.includes(op.kind)) return refuse('Unknown record kind.');
+  if (!UID.test(String(op.uid))) return refuse('The record id is not valid.');
+  if (!ctx.role) return refuse('You are not a member of this project.');
+  // Built for another workspace: the project moved since, and the client checks it again.
+  if (op.workspace && ctx.workspace && op.workspace !== ctx.workspace)
+    return refuse('This project has moved to another workspace.', 'moved');
+  const own = keyKind(ctx.key ?? '') === 'me';
+  if (op.kind === 'summary' && !own)
+    return refuse('Session summaries are kept in your own project only.');
+  // A hand-off is for teammates (0.26): never in your own project or private workspace.
+  if (op.kind === 'handoff' && (own || ctx.personal))
+    return refuse("A hand-off goes to a team's project.");
+  // Your MyPi's page and rules (0.35): yours alone, wherever a project may be shared.
+  if (op.kind === 'agent' && !own)
+    return refuse("Your MyPi's page and rules are kept in your own project only.");
+  const patch = op.patch && typeof op.patch === 'object' ? { ...op.patch } : {};
+  if (op.kind === 'note' && !own && ('scope' in patch || 'scopeName' in patch))
+    return refuse('Only notes in your own project have a scope.');
+  const limit =
+    op.kind === 'run'
+      ? LIMITS.run
+      : op.kind === 'summary'
+        ? LIMITS.summary
+        : op.kind === 'handoff'
+          ? LIMITS.handoff
+          : op.kind === 'agent'
+            ? LIMITS.agent
+            : LIMITS.patch;
+  if (JSON.stringify(patch).length > limit) return refuse('The record is too large.');
+  if (old && old.project !== op.project) return refuse('The record belongs to another project.');
+  const mine = !old || old.author === ctx.user;
+  if (op.kind === 'agent') {
+    if (!mine) return refuse('Only its author can change this agent record.');
+    const problem = agentProblem(op, patch, ctx.user);
+    return problem ? refuse(problem) : mergeAgent(old, op, patch, ctx);
+  }
+  if (op.deleted) {
+    if (!old || old.deleted) return { ok: true, action: 'none' };
+    if (!mine && (ctx.role !== 'owner' || op.kind === 'vote'))
+      return refuse('Only its author or a project owner can delete this.');
+    // A deleted record keeps no text: people who join later never receive it. A note its author
+    // kept to their own computers says so, and only a client that knows about that brings it back.
+    const kept = mine && op.kind === 'note' && op.patch?.kept === true;
+    return {
+      ok: true,
+      action: 'delete',
+      next: {
+        author: old.author,
+        created: old.created,
+        version: old.version + 1,
+        deleted: true,
+        data: kept ? { kept: true } : {},
+      },
+    };
+  }
+  const problem = patchProblem(op.kind, patch);
+  if (problem) return refuse(problem);
+  if (!old || old.deleted) {
+    if (old && !mine) return refuse('This was deleted by its author.');
+    if (old?.data.kept === true && !op.unkeep)
+      return refuse(
+        'You kept this note to your own computers. Share it again from MyPi 0.20.',
+        'kept',
+      );
+    if (op.kind === 'note' && own && typeof patch.scope !== 'string')
+      return refuse('A note in your own project needs a scope.');
+    if (op.kind === 'vote' && !op.uid.endsWith(`:${ctx.user}`))
+      return refuse('A vote id ends with your id.');
+    if (op.kind === 'run' && !op.uid.startsWith(`${ctx.user}:`))
+      return refuse('A run id starts with your id.');
+    if (op.kind === 'note' && typeof patch.text !== 'string') return refuse('A note needs text.');
+    // Notes learned from research or the web wait for a teammate's OK.
+    if (waitsForOk(op.kind, patch, ctx)) patch.held = true;
+    return {
+      ok: true,
+      action: old ? 'restore' : 'create',
+      next: {
+        author: old?.author ?? ctx.user,
+        created: old?.created ?? ctx.now,
+        version: (old?.version ?? 0) + 1,
+        deleted: false,
+        data: patch,
+      },
+    };
+  }
+  if (!mine) {
+    if (op.kind !== 'note') return refuse(`Only its author can change this ${op.kind}.`);
+    const bad = Object.keys(patch).find((key) => !OTHERS.has(key));
+    if (bad) return refuse(`Only the author can change a note's ${bad}.`);
+    if (patch.held === true) return refuse('Only the author can hold a note.');
+    if (patch.conflict !== undefined && patch.conflict !== null)
+      return refuse('Only the author can mark a conflict.');
+  } else if (op.kind === 'note') {
+    if (patch.held === false && old.data.held && !ctx.personal)
+      return refuse("A teammate has to OK your note; you can't OK it yourself.");
+    // Where a note came from never changes. Your other computer may not know it, so it is skipped.
+    delete patch.source;
+  }
+  const data = { ...old.data };
+  const before = op.before ?? {};
+  for (const [key, value] of Object.entries(patch)) {
+    const changed =
+      key in before && !same(before[key], old.data[key]) && !same(value, old.data[key]);
+    // Two people changed the text or the replacement at once: keep theirs, show both.
+    if (changed && op.kind === 'note' && (key === 'text' || key === 'supersededBy'))
+      data.conflict = { field: key, value, by: ctx.user, at: ctx.now };
+    else data[key] = value;
+  }
+  return {
+    ok: true,
+    action: 'update',
+    next: {
+      author: old.author,
+      created: old.created,
+      version: old.version + 1,
+      deleted: false,
+      data,
+    },
+  };
+}
+/** Why an op on one of your MyPi's records cannot be taken, or null. */
+function agentProblem(op: PushOp, patch: Record<string, unknown>, user: string): string | null {
+  const problem = op.deleted ? agentDeletionProblem(patch) : patchProblem('agent', patch);
+  if (problem) return problem;
+  const fits = op.deleted
+    ? agentUidWhat(user, op.uid) === patch.what
+    : agentUid(user, patch as unknown as AgentRecord) === op.uid;
+  return fits ? null : 'The record id does not fit what the record says.';
+}
+/**
+ * Your MyPi's records (0.35) are whole: the one with the newest `at` stays, whichever computer
+ * sends first, and a rule taken back counts the same. What is not newer changes nothing, and the
+ * answer carries what the server has. A deletion of a rule the server never had is kept too: your
+ * other computers learn from it when your rules last changed.
+ */
+function mergeAgent(
+  old: TeamRecord | null,
+  op: PushOp,
+  data: Record<string, unknown>,
+  ctx: MergeContext,
+): Merge {
+  if (old && Number(old.data.at ?? 0) >= Number(data.at)) return { ok: true, action: 'none' };
+  return {
+    ok: true,
+    action: !old ? 'create' : op.deleted ? 'delete' : old.deleted ? 'restore' : 'update',
+    next: {
+      author: ctx.user,
+      created: old?.created ?? ctx.now,
+      version: (old?.version ?? 0) + 1,
+      deleted: !!op.deleted,
+      data,
+    },
+  };
+}
+/** After a private repository moves to a team: research and web notes wait for an OK again. */
+export const heldAfterMove = (record: Pick<TeamRecord, 'kind' | 'data' | 'deleted'>) =>
+  record.kind === 'note' &&
+  !record.deleted &&
+  (record.data.source === 'research' || record.data.source === 'web') &&
+  record.data.held !== true;

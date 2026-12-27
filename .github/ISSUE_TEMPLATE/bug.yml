@@ -1,0 +1,17 @@
+name: Something does not work
+description: A problem with your own MyPi Team server.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps, and the error text. Leave out notes, names and tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Your server
+      description: The version (https://YOUR-ADDRESS/health says it), Docker or the archive, and the system.
+    validations:
+      required: true

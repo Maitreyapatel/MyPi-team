@@ -1,0 +1,333 @@
+/* MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* The dashboard's page and footer, and helpers every screen uses. The frame around them is the
+   client's shell (vendor/mypi-client/apps/web/src/shell/shell.css), and the look itself, light and
+   dark, its theme. Every colour here is one of its tokens (`pnpm check:colours`). Pages follow the
+   room they have (`@container page`): the rails beside them take some of the window. */
+/* Shown only while it has the keyboard's focus; clipped away otherwise (never just moved). */
+button.skip {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  background: var(--surface-3);
+}
+button.skip:not(:focus-visible) {
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+/* A control whose change is under way: it looks off, but keeps the keyboard's focus. */
+:is(button, a.button, select)[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: progress;
+}
+.bad {
+  color: var(--bad);
+}
+a.quiet {
+  color: inherit;
+  text-decoration: none;
+}
+a.quiet:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* The public guides (docs.html), outside the shell: a bar on top, the guides under it. */
+.docs {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 4rem;
+  container: page / inline-size;
+}
+.docs .help-nav {
+  top: calc(var(--top-h) + 1rem);
+}
+@media (max-width: 760px) {
+  .top {
+    position: static;
+    padding: 0.6rem 1rem;
+  }
+  .top-nav {
+    margin-left: auto;
+  }
+  .docs {
+    padding: 1rem 1rem 3rem;
+  }
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  min-height: var(--top-h);
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bar);
+  backdrop-filter: blur(8px);
+}
+.brand {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: var(--ink);
+  font: 750 1.15rem / 1 var(--font-sans);
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand svg {
+  width: 30px;
+  height: 30px;
+}
+.top-nav {
+  display: flex;
+  gap: 0.15rem;
+}
+.top-nav a {
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+}
+.top-nav a:is(:hover, [aria-current='page']) {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+/* The page inside the shell's main: focus lands here after moving to another page. */
+.page {
+  min-height: calc(100vh - 9rem);
+}
+.page:focus-visible {
+  outline: none;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  justify-content: center;
+  margin-top: 3rem;
+  padding: 1.25rem 1rem 0;
+  border-top: 1px dashed var(--line);
+}
+.boot svg {
+  width: 56px;
+  height: 56px;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  color: var(--ink-dim);
+}
+.page-head p {
+  margin: 0;
+}
+.page-head.with-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  justify-content: space-between;
+}
+.page-head.with-action > div {
+  display: grid;
+  gap: 0.6rem;
+}
+.see {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--ink);
+}
+.remote {
+  overflow-wrap: anywhere;
+}
+.tabs .count {
+  margin-left: 0.4rem;
+}
+.tabs [aria-current='true'] {
+  color: var(--ink);
+  background: var(--wash);
+  font-weight: 650;
+}
+.hint {
+  margin: 0.5rem 0;
+}
+.more {
+  text-align: center;
+}
+
+/* Blocks and forms */
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+.stack-lg {
+  display: grid;
+  gap: 2.25rem;
+}
+:is(.stack, .stack-lg, .block) > * {
+  min-width: 0;
+  margin: 0;
+}
+.block {
+  display: grid;
+  gap: 0.75rem;
+}
+.block > h2 {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.12rem;
+}
+.danger-zone {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--bad-line);
+  border-radius: var(--radius);
+}
+.danger-zone > h2 {
+  padding: 0;
+  border: 0;
+  color: var(--bad);
+}
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+.field-label {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.field :is(input, select) {
+  width: 100%;
+  max-width: 28rem;
+}
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+.type-confirm {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+.type-confirm .field {
+  width: 100%;
+}
+.type-confirm > p {
+  margin: 0;
+}
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.copy-field {
+  display: grid;
+  gap: 0.3rem;
+}
+.copy-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.copy-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.made {
+  margin: 0.25rem 0;
+}
+.made p {
+  margin: 0;
+}
+/* Lists of people, invites and codes: a row of facts with its controls at the end. On a narrow
+   screen the controls move under the facts, so nothing is squeezed or cut off. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.row-main {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row-main strong {
+  color: var(--ink);
+}
+.row-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+/* What went wrong with a row's button, or what it asks first: under the row, its whole width. */
+.row > .notice {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.row > .type-confirm {
+  flex: 1 1 100%;
+}
+select {
+  max-width: 100%;
+}
+.toast {
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+@container page (max-width: 42rem) {
+  .tabs :is(button, a) {
+    padding: 0.4rem 0.55rem;
+  }
+}
+
+/* Shown when the server was updated while this page was open. */
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--hover);
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+.local/
+*.tgz
+*.tar.gz
+*.log
+*.tsbuildinfo
+pnpm-lock.yaml.*
+.DS_Store
+apps/dashboard/.bundled.json

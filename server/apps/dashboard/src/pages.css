@@ -1,0 +1,835 @@
+/* MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* What single screens need beyond the theme: Projects, Today, Notes, Research, Activity, Account,
+   Operator. Their narrow layouts follow the room the page has, not the window. */
+
+/* Projects */
+.workspace {
+  margin-bottom: 2.25rem;
+}
+.workspace-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.workspace-head h2 {
+  font-size: 1.12rem;
+}
+.workspace-head h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.workspace-head h2 a:hover {
+  text-decoration: underline;
+}
+.workspace > p {
+  margin: 0.3rem 0 0.8rem;
+}
+.project-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  margin: 0;
+}
+.project-card {
+  height: 100%;
+}
+.project-name {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.project-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin-top: 0.25rem;
+}
+/* Today: what changed in your projects, at the end of Since yesterday. */
+.today-changes {
+  display: grid;
+  gap: 0.35rem;
+}
+.today-changes h3 {
+  font-size: 0.98rem;
+}
+.new-team {
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin-bottom: 1.75rem;
+}
+.new-team p {
+  margin: 0;
+}
+
+/* Notes */
+.notes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+.notes-bar .tabs {
+  margin: 0;
+}
+.notes-search {
+  display: flex;
+  flex: 1 1 14rem;
+  gap: 0.4rem;
+  max-width: 24rem;
+}
+.notes-search input {
+  flex: 1;
+  min-width: 0;
+}
+.search-form {
+  margin: 0.5rem 0 1.25rem;
+}
+.add-note {
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.add-note p {
+  margin: 0;
+}
+.add-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.add-note-row button {
+  margin-left: auto;
+}
+.note-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.votes {
+  display: grid;
+  gap: 0.1rem;
+  align-content: start;
+  justify-items: center;
+}
+button.vote {
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 8px;
+  color: var(--ink-dim);
+  font-size: 0.8rem;
+}
+button.vote:hover {
+  border-color: var(--line-strong);
+  background: var(--hover);
+}
+button.vote[aria-pressed='true'] {
+  border-color: currentColor;
+  color: var(--good);
+}
+button.vote[aria-pressed='true']:last-child {
+  color: var(--bad);
+}
+.vote-count {
+  color: var(--ink);
+  font: 600 0.95rem / 1.2 var(--font-mono);
+}
+.note-by {
+  margin-left: auto;
+}
+.note-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.note-body > p {
+  margin: 0.4rem 0;
+}
+.note-edit {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+.note-edit p {
+  margin: 0;
+}
+.note-actions {
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.comments-toggle {
+  margin-left: auto;
+}
+.conflict {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+.conflict :is(p, blockquote) {
+  margin: 0;
+}
+.found-in {
+  margin: 0;
+}
+.comments {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--line);
+}
+.comments p {
+  margin: 0;
+}
+.comment-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comment-list li {
+  padding: 0.35rem 0.8rem;
+  border-left: 2px solid var(--line-strong);
+}
+p.comment-text {
+  margin-top: 0.15rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.comment-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.comment-form textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Runs */
+.section-title {
+  margin: 1.25rem 0 0.7rem;
+  font-size: 1.15rem;
+}
+.run {
+  display: grid;
+  gap: 1.4rem;
+}
+.run > * {
+  min-width: 0;
+  margin: 0;
+}
+.run-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  align-items: center;
+  margin: 0.5rem 0 0;
+}
+.run-section h3 {
+  margin-bottom: 0.45rem;
+}
+.run-section ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.run-section li {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+/* What was tried (0.30): the client's list (its project.css), with its paragraphs as on the
+   client's Knowledge, on a project's Knowledge and in a result's Attempts. */
+.tried-list p {
+  margin: 0;
+}
+.project-tried > p {
+  margin: 0 0 1rem;
+}
+.run-section .tried-list {
+  margin-top: 0.9rem;
+}
+.run-section .tried-list ul {
+  padding-left: 0;
+}
+.run-section .tried-list li {
+  margin: 0;
+}
+/* A result's figures, as at the top of the client's run page (its research.css, which this page
+   does not take whole: its .field and .activity rules are the dashboard's own names). */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.stat-tiles > div {
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.stat-tiles dt {
+  color: var(--ink-dim);
+  font-size: 0.84rem;
+}
+.stat-tiles dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.4rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.stat-tiles dd.detail {
+  color: var(--ink-dim);
+  font-size: 0.84rem;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* A result's evidence (0.33): the checks with their results, a command on its own line when the
+   screen is narrow. */
+.run-evidence p {
+  margin: 0.35rem 0;
+}
+.run-evidence .evidence-checks {
+  padding-left: 0;
+  list-style: none;
+}
+.run-evidence .evidence-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+}
+.run-evidence .evidence-checks code {
+  overflow-wrap: anywhere;
+}
+/* A team's Evidence panel (0.33): one block for each repository, its figures as tiles. */
+.evidence-repo {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.evidence-repo + .evidence-repo {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.evidence-repo h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.evidence-repo p {
+  margin: 0;
+}
+.evidence-tiles dd.few {
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+/* A team rule (0.34): where it applies (components.css) and its three numbers, under its text. */
+.note-body > p:is(.note-paths, .note-use) {
+  margin: 0.15rem 0;
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.run-evidence .evidence-rules {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+/* A team's two weekly lines (0.34): rules made and said again. Series colours from tokens.css. */
+.rule-weeks {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+}
+.rule-weeks figcaption {
+  font-weight: 600;
+}
+.rule-weeks-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: center;
+}
+.rule-weeks-legend {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  color: var(--ink-dim);
+}
+.rule-weeks .key {
+  vertical-align: -1px;
+}
+.rule-weeks-plot {
+  position: relative;
+  min-width: 0;
+}
+.rule-weeks-plot > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.rule-weeks .grid,
+.rule-weeks .axis {
+  stroke-width: 1;
+}
+.rule-weeks .grid {
+  stroke: var(--line);
+}
+.rule-weeks .axis {
+  stroke: var(--line-strong);
+}
+.rule-weeks .tick {
+  fill: var(--ink-dim);
+  font: 11px var(--font-mono);
+}
+.rule-weeks .end {
+  fill: var(--ink);
+  font: 600 11px var(--font-mono);
+}
+.rule-weeks .crosshair {
+  stroke: var(--ink-dim);
+  stroke-width: 1;
+}
+.rule-weeks .line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rule-weeks .point {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.rule-weeks .line.made {
+  stroke: var(--s-1);
+}
+.rule-weeks .point.made {
+  fill: var(--s-1);
+}
+.rule-weeks .line.again {
+  stroke: var(--s-2);
+}
+.rule-weeks .point.again {
+  fill: var(--s-2);
+}
+.rule-weeks-tip {
+  position: absolute;
+  top: 0.2rem;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rule-weeks-tip .key .point {
+  stroke: var(--surface-2);
+}
+.rule-weeks-table {
+  overflow-x: auto;
+}
+.rule-weeks-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.rule-weeks-table :is(th, td) {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.rule-weeks-table thead th {
+  color: var(--ink-dim);
+}
+.rule-weeks-table td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+/* A team's threads (0.35): the last five weeks side by side, on a phone too. */
+.thread-weeks {
+  overflow-x: auto;
+}
+.thread-weeks table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.thread-weeks :is(th, td) {
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: bottom;
+}
+.thread-weeks thead th {
+  color: var(--ink-dim);
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.thread-weeks :is(th[scope='row'], th[scope='colgroup'], thead th:first-child) {
+  padding-left: 0;
+  text-align: left;
+}
+.thread-weeks th[scope='colgroup'] {
+  padding-top: 0.8rem;
+  font-weight: 600;
+}
+.thread-weeks td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.thread-weeks :is(th, td):last-child {
+  padding-right: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* A connection's buttons in a team's Settings, GitHub: the link is the same small button. */
+.connection-actions a.button.small {
+  min-height: 1.85rem;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.82rem;
+}
+.run-head h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.run-head h2 .badge {
+  letter-spacing: 0;
+}
+.run-head .goal {
+  max-width: 48rem;
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+}
+.run-section h4 {
+  margin: 0.8rem 0 0.3rem;
+  color: var(--ink-dim);
+  font-size: 0.9rem;
+}
+/* Work: its name and where to start something, on one line while there is room. */
+.work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.work-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* The line that says which computers' sessions are missing. */
+.fleet-note {
+  margin: 0;
+}
+.report {
+  overflow-wrap: anywhere;
+}
+.report .markdown > :first-child {
+  margin-top: 0;
+}
+/* The theme spaces a report's h2 and h3; it also has smaller headings. */
+.report :is(h4, h5) {
+  margin: 1.1rem 0 0.4rem;
+  color: var(--ink);
+}
+
+/* Activity */
+.activity {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.activity strong {
+  color: var(--ink);
+}
+
+/* Account and Operator */
+.consequences {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.2rem;
+}
+.about dt {
+  color: var(--ink-dim);
+}
+.about dd {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+.stat dt {
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+}
+.stat dd {
+  margin: 0;
+  color: var(--ink);
+  font: 700 1.8rem / 1.1 var(--font-sans);
+}
+
+@container page (max-width: 42rem) {
+  .paper.report {
+    padding: 1rem;
+  }
+  .note-row {
+    gap: 0.5rem;
+  }
+  .comment-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .about {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .about dd {
+    margin-bottom: 0.5rem;
+  }
+}
+/* Operator (0.35.1): one choice under the other, the steps at GitHub, and requests with their answer. */
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+.choices label {
+  display: flex;
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.choices label:has(:checked) {
+  border-color: var(--accent);
+}
+.choices label:has(:disabled) {
+  cursor: default;
+}
+.choices input {
+  flex: none;
+  margin: 0.25rem 0 0;
+}
+.choices label > span {
+  display: grid;
+  min-width: 0;
+}
+.choices strong {
+  color: var(--ink);
+}
+.steps {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding-left: 1.3rem;
+}
+.steps .copy-field {
+  margin-top: 0.5rem;
+}
+.request > * {
+  margin: 0;
+}
+.request-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: baseline;
+}
+.request-top strong {
+  color: var(--ink);
+}
+.request-top .small {
+  margin-left: auto;
+}
+.request p {
+  overflow-wrap: anywhere;
+}
+.request .quote {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.request .stack {
+  margin-top: 0.4rem;
+}
+/* "3 of 10 used" with a thin bar (Account → Invites and Your data, a team's Invites). */
+.used {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 26rem;
+  margin-bottom: 0.9rem;
+}
+.used-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+.used-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.used-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+/* Account → Computers: one card per computer, its memories as rows. */
+.computers {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.computer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+.computer-card .rows {
+  margin-top: 0.5rem;
+}
+/* Memory (0.22): where you left off, your sessions, topics as on one of your computers. */
+.memory-page > .block + .block {
+  margin-top: 1.75rem;
+}
+.memory-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.leftoffs {
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+.leftoff h3,
+.session h3 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.leftoff p,
+.session p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.next strong {
+  color: var(--good);
+}
+.threads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.threads .chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* `flex: none`: a long thread fills the chip, and the dot would shrink to its ring. */
+.threads .chip::before {
+  flex: none;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-soft);
+}
+.day + .day {
+  margin-top: 1.25rem;
+}
+.sessions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.session {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+}
+.session-text {
+  white-space: pre-wrap;
+}
+.session-list {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.session-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.5rem 0 1rem;
+}
+.topic-chips .chip[aria-current='true'] {
+  border-color: var(--good);
+  color: var(--ink);
+}
+.topic-chips .chip::before {
+  display: none;
+}
+.topic-chips .count {
+  margin-left: 0.25rem;
+}
+.badge.topic {
+  color: var(--link);
+}
+@container page (max-width: 42rem) {
+  .leftoffs {
+    grid-template-columns: 1fr;
+  }
+  .memory-links .button {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}

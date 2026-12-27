@@ -1,0 +1,130 @@
+/* Sessions: one session's transcript with its composer (phone first), and the form for a new one.
+   The list of sessions is Work's (work/work.css). */
+.s-agents {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.session {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: calc(100vh - 2rem);
+}
+.s-head h1 {
+  margin-bottom: 0.2rem;
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.s-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.3rem 0;
+}
+.s-actions {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.s-terminal code {
+  overflow-wrap: anywhere;
+}
+.s-transcript {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 0;
+  /* Room above the composer, so the last line is never under it. */
+  padding-bottom: 1.5rem;
+}
+.s-item {
+  max-width: 52rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius);
+}
+.s-user {
+  align-self: flex-end;
+  max-width: min(52rem, 90%);
+  background: var(--surface-3);
+}
+.s-assistant.live {
+  border: 1px dashed var(--line-strong);
+}
+.s-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.s-marker {
+  align-self: center;
+  margin: 0.3rem 0;
+}
+.s-tool {
+  max-width: 52rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.s-tool summary {
+  overflow: hidden;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.s-tool.error {
+  border-color: var(--bad-line);
+}
+.tool-args,
+.tool-output {
+  max-height: 20rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.s-approval {
+  position: sticky;
+  bottom: calc(var(--tabs-h) + 5.5rem);
+  z-index: 5;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+/* Above the bar along the bottom of a phone. */
+.s-composer {
+  position: sticky;
+  bottom: var(--tabs-h);
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0 0.4rem;
+  background: var(--surface);
+}
+.s-composer textarea {
+  width: 100%;
+  resize: vertical;
+}
+/* Columns as wide as the screen at most: a long project path in a choice never widens the form. */
+.new-session .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  max-width: 40rem;
+}
+.new-session label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+}
+.new-session :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.new-session label.small {
+  display: block;
+}

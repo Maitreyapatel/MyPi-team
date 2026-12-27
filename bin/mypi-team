@@ -1,0 +1,26 @@
+#!/bin/sh
+# MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
+# SPDX-License-Identifier: BUSL-1.1
+# The MyPi server for your own team. The built server is unpacked next to this file (in a release and in
+# the image), or under .local/platform (built from the code: node scripts/build.mjs).
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+node="${MYPI_NODE:-node}"
+if ! command -v "$node" > /dev/null 2>&1; then
+  echo "mypi-team: this needs Node 24.22 or newer, and there is no \"$node\" here." >&2
+  echo "Get it from https://nodejs.org, or name one: MYPI_NODE=/path/to/node" >&2
+  exit 1
+fi
+# Asked in words that every old Node reads: it would stop with "Unexpected token" otherwise.
+if ! "$node" -e 'var v = process.versions.node.split("."); process.exit(+v[0] > 24 || (+v[0] === 24 && +v[1] >= 22) ? 0 : 1)'; then
+  echo "mypi-team: this needs Node 24.22 or newer. $(command -v "$node") is Node $("$node" -p process.versions.node)." >&2
+  echo "Name another one: MYPI_NODE=/path/to/node" >&2
+  exit 1
+fi
+for platform in "$here/../platform" "$here/../.local/platform"; do
+  if [ -f "$platform/app/dist/bin.js" ]; then
+    MYPI_SERVER_MODE=team MYPI_SERVER_PROGRAM=mypi-team exec "$node" "$platform/app/dist/bin.js" "$@"
+  fi
+done
+echo "mypi-team: the server is not built yet. Run: node scripts/build.mjs" >&2
+exit 1

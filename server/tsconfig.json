@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["development"],
+    "baseUrl": ".",
+    "paths": {
+      "@mypi/protocol": ["vendor/mypi-protocol/src/index.ts"],
+      "@mypi/platform": ["packages/platform/src/index.ts"],
+      "@mypi/shared": ["apps/dashboard/src/computer/shared-types.ts"]
+    }
+  },
+  "exclude": ["tests/e2e/**"],
+  "include": [
+    "apps/cloud/src/**/*.ts",
+    "packages/*/src/**/*.ts",
+    "vendor/mypi-protocol/src/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts"
+  ]
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.local/
+.bundled.json
+*.tsbuildinfo
+*.tar.gz
+*.tgz
+*.sqlite-wal
+*.sqlite-shm
+!server/tests/fixtures/*.sqlite-wal
+!server/tests/fixtures/*.sqlite-shm
+.env
+.env.*
+!.env.example
+.DS_Store
