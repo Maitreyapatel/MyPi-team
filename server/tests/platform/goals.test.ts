@@ -365,6 +365,7 @@ describe('pull requests move it', () => {
       'opened',
       'passed',
       'commit',
+      'passed',
       'merged',
     ]);
   });

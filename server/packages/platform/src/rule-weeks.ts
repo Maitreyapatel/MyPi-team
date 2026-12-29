@@ -6,7 +6,7 @@
 //
 // Counts of work, never of people: no name, no author and no reviewer is read or answered. A
 // rule is a convention in one of the team's projects or its handbook (STEP2 R1), counted in the
-// week it reached the server (`records.created`); a deleted one is not counted. "Said again" is
+// week it reached the server (`records.created`); a deleted one is not counted, nor one that waits for a yes. "Said again" is
 // a row of `github_said_again` (github-rules.ts), counted by its time. A person sees only the
 // numbers of the projects they are a member of, and of the handbook when they read it.
 import type { Route } from './ctx.js';
@@ -68,6 +68,7 @@ export function ruleWeeks(db: Db, team: string, user: string, at = now()): RuleW
       .prepare(
         `SELECT r.created AS at FROM records r JOIN json_each(?) mine ON mine.value = r.project
          WHERE r.kind = 'note' AND r.deleted = 0 AND json_extract(r.data, '$.type') = 'convention'
+           AND coalesce(json_extract(r.data, '$.held'), 0) = 0
            AND r.created >= ? AND r.created <= ?`,
       )
       .all(projects, start, at) as Row[],

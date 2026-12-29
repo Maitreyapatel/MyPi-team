@@ -1,6 +1,6 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
-// A team's two weekly lines (0.34, STEP2 R12), on its Projects tab beside the Evidence panel: team
+// A team's two weekly lines (0.34, STEP2 R12), on its Results page: team
 // rules made each week, and times a reviewer said a rule again, over the last 12 weeks. Counts
 // of work, never of people: no name anywhere. A week with none reads 0. The chart has a hover
 // readout and a table view; each line has its own colour and mark, and its value at its end.

@@ -40,6 +40,7 @@ import {
   type Route,
 } from './ctx.js';
 import { EVIDENCE_VIEW_ROUTES, runCard } from './evidence-view.js';
+import { RESULT_ROUTES } from './results.js';
 import { RULE_WEEK_ROUTES } from './rule-weeks.js';
 import { CONTACT_ROUTES } from './contacts.js';
 import { GITHUB_ADMIN_ROUTES } from './github-admin.js';
@@ -872,6 +873,7 @@ export const APP_ROUTES: Route[] = [
   ...GITHUB_LINK_ROUTES,
   ...EVIDENCE_VIEW_ROUTES,
   // A team's two weekly lines (0.34): rules made, rules said again.
+  ...RESULT_ROUTES,
   ...RULE_WEEK_ROUTES,
   ...INVITE_ROUTES,
   ...OVERVIEW_ROUTES,

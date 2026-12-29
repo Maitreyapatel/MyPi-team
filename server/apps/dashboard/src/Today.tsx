@@ -23,6 +23,7 @@ import { ABOUT } from '../../../packages/platform/src/about.js';
 import { api, messageOf } from './api.js';
 import { activityText, groupActivity } from './format.js';
 import { useApp, useEvery, useLoad, useTitle } from './hooks.js';
+import { LastWeek } from './results/LastWeek.js';
 import { to } from './routes.js';
 import { hostFor } from './sessions/fleet.js';
 import { leftToday, useTodayState, type TodayState } from './today/load.js';
@@ -181,6 +182,7 @@ export function Today() {
         />
       )}
       {waiting === 0 && needs}
+      <LastWeek />
       {feed.running.length ? (
         <RunningNow running={feed.running} />
       ) : (

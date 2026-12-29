@@ -43,6 +43,13 @@ export const ACCOUNT_TABS: readonly AccountTab[] = [
 ];
 export const NOTE_FILTERS: readonly NoteFilter[] = ['active', 'held', 'retired', 'all'];
 
+/** Whose results, over which time: the last week that is over (1), or the last 4 or 12. One project, or all. */
+export interface ResultsAsk {
+  team?: string | undefined;
+  weeks: 1 | 4 | 12;
+  project?: string | undefined;
+}
+
 export type Route =
   | { page: 'home' }
   | {
@@ -86,6 +93,8 @@ export type Route =
    */
   | { page: 'board'; show?: 'older' | 'results' }
   | { page: 'goal'; goal: string }
+  /** What a team finished, and whether it was checked (0.37). Without a team, the one that was open last. */
+  | ({ page: 'results' } & ResultsAsk)
   /** Work (0.29): the runs of every project and the sessions of every computer, filtered. */
   | ({ page: 'work' } & WorkChoice)
   /**
@@ -218,6 +227,16 @@ export function parseRoute(hash: string): Route {
       ? { page: 'board', show: second }
       : { page: 'goal', goal: second };
   }
+  if (first === 'results' && parts.length <= 2) {
+    const weeks = Number(query.get('weeks'));
+    const project = query.get('project');
+    return {
+      page: 'results',
+      ...(second ? { team: second } : {}),
+      weeks: weeks === 1 || weeks === 12 ? weeks : 4,
+      ...(project ? { project } : {}),
+    };
+  }
   if (first === 'research' && second && parts.length === 2)
     return { page: 'research', ref: second };
   if (first === 'account' && parts.length <= 2) {
@@ -328,6 +347,12 @@ export const to = {
   /** The board of your teams (0.36), what is not on it, and one goal. */
   board: (show?: 'older' | 'results') => `#/board${show ? `/${show}` : ''}`,
   goal: (id: string) => `#/board/${seg(id)}`,
+  /** A team's results (0.37), over the last 4 weeks unless it says otherwise. */
+  results: ({ team, weeks = 4, project }: Partial<ResultsAsk> = {}) =>
+    withQuery(`#/results${team ? `/${seg(team)}` : ''}`, {
+      weeks: weeks === 4 ? '' : String(weeks),
+      project,
+    }),
   teams: () => '#/teams',
   team: (team: string, tab: TeamTab = 'projects') =>
     tab === 'projects' ? `#/t/${seg(team)}` : `#/t/${seg(team)}/${tab}`,
@@ -370,6 +395,8 @@ export function href(route: Route): string {
       return to.board(route.show);
     case 'goal':
       return to.goal(route.goal);
+    case 'results':
+      return to.results(route);
     case 'memory':
       return to.memory();
     case 'memory-history':

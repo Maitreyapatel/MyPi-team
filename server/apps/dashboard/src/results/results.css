@@ -1,0 +1,343 @@
+/* MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE. */
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* A team's Results (0.37): one page to read from top to bottom, on a screen, on a phone and on paper. */
+.main:has(.results-page) {
+  max-width: 68rem;
+}
+.results-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-content: start;
+}
+.results-page :is(p, h1, h2, h3, dl, ul, figure) {
+  margin: 0;
+}
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.5rem;
+  align-items: end;
+  justify-content: space-between;
+}
+.result-head > div:first-child {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.result-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+}
+.result-head select {
+  max-width: 15rem;
+}
+.result-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+.result-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.result-chips :is([aria-pressed='true'], [aria-current='true']) {
+  border-color: var(--good-line);
+  background: var(--good-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* The first sentence, and the weeks under it */
+.result-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.result-say {
+  max-width: 52rem;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.result-say button.link {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.result-weeks {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem 1.1rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.result-weeks-plot {
+  position: relative;
+  min-width: 0;
+}
+.result-weeks-plot > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.result-weeks .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.result-weeks .axis {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.result-weeks .tick {
+  fill: var(--ink-dim);
+  font: 11px var(--font-mono);
+}
+.result-weeks .end {
+  fill: var(--ink);
+  font: 600 12px var(--font-mono);
+}
+.result-weeks .part.checked,
+.result-key.checked {
+  background: var(--s-1);
+  fill: var(--s-1);
+}
+.result-weeks .part.other,
+.result-key.other {
+  background: var(--ink-faint);
+  fill: var(--ink-faint);
+}
+.result-weeks .outside .part {
+  opacity: 0.45;
+}
+.result-weeks .outside.at .part {
+  opacity: 0.8;
+}
+.result-key {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+/* A part of the page: a heading, and lines */
+.result-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+.result-block h2 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 1.15rem;
+}
+.result-block h2 > .count {
+  margin: 0;
+}
+/* The panel from the team's page reads as a part like the others */
+.results-page .block > h2 {
+  padding: 0;
+  border: 0;
+  font-size: 1.15rem;
+}
+.result-block h3 {
+  margin: 0.4rem 0 0.3rem;
+  font-size: 0.95rem;
+}
+#finished {
+  scroll-margin-top: 1rem;
+}
+.results-page .result-lines {
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.result-lines > li {
+  display: flex;
+  gap: 0.15rem 0.9rem;
+  align-items: baseline;
+  padding: 0.6rem 0.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.result-mark {
+  flex: none;
+  width: 1rem;
+  color: var(--ink-dim);
+  font-weight: 700;
+  text-align: center;
+}
+.is-good > .result-mark {
+  color: var(--good);
+}
+.is-part > .result-mark,
+.is-back > .result-mark {
+  color: var(--warn);
+}
+.result-main {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.result-main code {
+  overflow-wrap: anywhere;
+}
+.result-value {
+  flex: 0 1 auto;
+  color: var(--good);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.result-side {
+  display: flex;
+  flex: none;
+  gap: 0.8rem;
+  align-items: baseline;
+  justify-content: flex-end;
+  max-width: 45%;
+}
+.result-side > * {
+  overflow: hidden;
+  max-width: 11rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.result-table :is(th, td) {
+  padding: 0.5rem 0.6rem 0.5rem 0.1rem;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.result-table thead th {
+  color: var(--ink-dim);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+.result-table tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.result-more > summary,
+.result-how > summary {
+  width: fit-content;
+  color: var(--link);
+  cursor: pointer;
+}
+.result-more[open] > summary {
+  margin-bottom: 0.8rem;
+}
+.result-how {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.result-how ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0;
+  padding-left: 1.1rem;
+}
+.result-new p + p {
+  margin-top: 0.6rem;
+}
+/* Today's one line on the last week */
+.results-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.results-line p {
+  margin: 0;
+}
+@media screen and (max-width: 760px) {
+  .results-page {
+    gap: 1.6rem;
+  }
+  .result-lines > li {
+    flex-wrap: wrap;
+  }
+  .result-main {
+    flex-basis: calc(100% - 2rem);
+  }
+  .result-value {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .result-side {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+  .is-good > .result-side,
+  .is-part > .result-side,
+  .is-back > .result-side,
+  .is-none > .result-side {
+    padding-left: 1.9rem;
+  }
+}
+/* On paper: the page alone, in dark ink, and nothing that can only be pressed */
+@media print {
+  :root:has(.results-page) {
+    color-scheme: light;
+  }
+  body:has(.results-page) {
+    background: var(--surface-2);
+  }
+  body:has(.results-page) :is(.shell-side, .shell-tabs, .shell-sheet, .foot, .skip, .toast),
+  .results-page
+    :is(.result-tools, .result-chips, details, button.small, .rule-weeks-head > button, .no-print) {
+    display: none;
+  }
+  body:has(.results-page) :is(.app-shell, .main, .page) {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .results-page {
+    display: block;
+    font-size: 10.5pt;
+  }
+  .results-page > * + * {
+    margin-top: 1.2rem;
+  }
+  .results-page select {
+    padding: 0;
+    border: 0;
+    background: none;
+    appearance: none;
+  }
+  .results-page a,
+  .results-page button.link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .result-lines > li,
+  .result-weeks,
+  .result-table tr,
+  .stat-tiles > div {
+    break-inside: avoid;
+  }
+  .result-block h2 {
+    break-after: avoid;
+  }
+}

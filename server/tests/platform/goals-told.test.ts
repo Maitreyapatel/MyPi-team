@@ -146,6 +146,25 @@ describe('pull requests', () => {
     await told({ passed: { ...passed, commit: COMMIT.two } });
     expect(columnOf(await now())).toBe('checked');
   });
+  it('checked again soon after a new commit: that is a check of its own, with or without its commit', async () => {
+    githubSays(server, 'opened', one);
+    await told({ branch: 'x', passed });
+    githubSays(server, 'synchronize', { ...one, head: COMMIT.two });
+    await told({ branch: 'x', passed: { ...passed, commit: COMMIT.two } });
+    expect(columnOf(await now())).toBe('checked');
+    expect((await what()).filter((word) => word === 'passed')).toHaveLength(2);
+    githubSays(server, 'synchronize', { ...one, head: COMMIT.three });
+    // In a session, before anything is committed.
+    later(30_000);
+    await told({ branch: 'x', passed: { how: 'fresh', ago: 0 } });
+    expect(columnOf(await now())).toBe('checked');
+    expect((await what()).filter((word) => word === 'passed')).toHaveLength(3);
+    // The same one said again, with its commit, is no news.
+    later(2_000);
+    await told({ passed: { ...passed, ago: 2_000, commit: COMMIT.three } });
+    expect((await now()).passed).toMatchObject({ commit: COMMIT.three });
+    expect((await what()).filter((word) => word === 'passed')).toHaveLength(3);
+  });
   it('closed after a commit that nobody checked: it stays at work', async () => {
     githubSays(server, 'opened', one);
     await told({ branch: 'x', passed });

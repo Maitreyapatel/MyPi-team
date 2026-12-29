@@ -21,7 +21,7 @@ import {
 import { tempDir } from '../helpers/tmp.js';
 
 // Evidence on the dashboard (0.33, K5), in a real browser: a run's Evidence section, and a team's
-// Evidence panel on its first tab. The numbers come from rows the test keeps, as GitHub's events
+// Evidence panel on its Results page. The numbers come from rows the test keeps, as GitHub's events
 // would leave them; GitHub itself is never asked. MYPI_UI_SHOTS=DIR saves each state, the whole
 // page, light and dark, 1280 and 390 wide.
 const DIST = join(ROOT, 'apps', 'dashboard', 'dist');
@@ -500,10 +500,21 @@ describe.skipIf(!ready)('evidence on the dashboard', () => {
     browser.evaluate<string[]>(
       `[...${PANEL}.querySelectorAll('button, a.button')].map((b) => b.innerText.trim())`,
     );
-  const team = (name: string) => `#/t/${teams[name]!.slug}`;
+  /** A team's Results page, with what is folded there opened. */
+  const openTeam = async (person: Person, name: string, until: string) => {
+    await open(
+      person,
+      `#/results/${teams[name]!.slug}`,
+      `!!document.querySelector('main details')`,
+    );
+    await browser.evaluate(
+      "document.querySelectorAll('main details').forEach((one) => (one.open = true))",
+    );
+    await browser.waitFor(until, 20_000);
+  };
 
-  it('shows a team its numbers on the first tab: with a card, without, and before MyPi', async () => {
-    await open(ann, team('Acme'), `${PANEL}?.innerText.includes('With a card')`);
+  it('shows a team its numbers: with a card, without, and before MyPi', async () => {
+    await openTeam(ann, 'Acme', `${PANEL}?.innerText.includes('With a card')`);
     const text = await panelText();
     expect(text).toContain(
       'The last 30 days: 16 opened, 12 approved, 2 still open, 1 still a draft, 1 closed without approval. 7 carry an evidence card, and 5 of them read complete.',
@@ -532,7 +543,7 @@ describe.skipIf(!ready)('evidence on the dashboard', () => {
   }, 90_000);
 
   it('gives a member only the repositories of their own projects, and no button', async () => {
-    await open(bob, team('Acme'), `${PANEL}?.innerText.includes('With a card')`);
+    await openTeam(bob, 'Acme', `${PANEL}?.innerText.includes('With a card')`);
     expect((await tiles()).map((r) => r.repo)).toEqual(['api acme/api']);
     expect(await panelText()).not.toContain('acme/web');
     expect(await buttons()).toEqual([]);
@@ -540,7 +551,7 @@ describe.skipIf(!ready)('evidence on the dashboard', () => {
   }, 90_000);
 
   it('says "Too few to say" for a median of fewer than five', async () => {
-    await open(ann, team('Bolt'), `${PANEL}?.innerText.includes('With a card')`);
+    await openTeam(ann, 'Bolt', `${PANEL}?.innerText.includes('With a card')`);
     const shown = await tiles();
     expect(shown).toHaveLength(1);
     expect(shown[0]!.tiles[0]).toBe('With a card Too few to say (3) A median needs 5 approved.');
@@ -553,21 +564,19 @@ describe.skipIf(!ready)('evidence on the dashboard', () => {
   }, 90_000);
 
   it('tells a team with no connection one sentence, and the way to Settings, GitHub', async () => {
-    await open(ann, team('Comet'), `${PANEL}?.innerText.includes('Connect GitHub')`);
-    expect((await panelText()).replace(/^Evidence\s*/, '').trim()).toBe(
-      'Connect GitHub to see how long pull requests wait for a first approval, with an evidence card and without: Settings, GitHub.',
-    );
-    expect(await browser.evaluate<string>(`${PANEL}.querySelector('a').getAttribute('href')`)).toBe(
-      `#/t/${teams.Comet!.slug}/settings`,
-    );
+    const page = `#/results/${teams.Comet!.slug}`;
+    await open(ann, page, "!!document.querySelector('main .result-new')");
+    expect(
+      await browser.evaluate<string>("document.querySelector('main .result-new').innerText"),
+    ).toContain('The next step: connect GitHub, so that merged pull requests count.');
     await look('team-evidence-not-connected');
     // The link opens the team's Settings, where GitHub is.
-    await browser.evaluate(`${PANEL}.querySelector('a').click()`);
+    await browser.evaluate("document.querySelector('main .result-new a').click()");
     await browser.waitFor(`${section('GitHub')}?.innerText.includes('Connect GitHub')`);
   }, 90_000);
 
   it('says why a starting point could not be read, and offers its owner Read again', async () => {
-    await open(ann, team('Dune'), `${PANEL}?.innerText.includes('With a card')`);
+    await openTeam(ann, 'Dune', `${PANEL}?.innerText.includes('With a card')`);
     const shown = await tiles();
     expect(shown[0]!.tiles).toEqual([
       'With a card Too few to say (0) A median needs 5 approved.',
@@ -575,6 +584,9 @@ describe.skipIf(!ready)('evidence on the dashboard', () => {
       'Before MyPi Could not be read GitHub no longer shows this repository to the App through that connection.',
     ]);
     expect(await buttons()).toEqual(['Read again']);
+    // Its owner does not have to look for that: the part is open by itself.
+    await browser.reload();
+    await browser.waitFor(`${PANEL}?.innerText.includes('Read again')`);
     await look('team-evidence-start-failed');
     expect(browser.errors).toEqual([]);
   }, 90_000);

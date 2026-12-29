@@ -267,8 +267,13 @@ describe.skipIf(!ready)('team rules on the dashboard', () => {
     expect(browser.errors).toEqual([]);
   });
 
-  it('the Projects tab draws the two weekly lines, numbers only, with a table', async () => {
-    await open(`#/t/${acme.slug}`);
+  it('the Results page draws the two weekly lines, numbers only, with a table', async () => {
+    await open(`#/results/${acme.slug}`);
+    // They are folded away under Learned.
+    await browser.waitFor("!!document.querySelector('main .result-more figure')");
+    await browser.evaluate(
+      "document.querySelectorAll('main details').forEach((one) => (one.open = true))",
+    );
     await browser.waitFor(`!!${RULES}?.querySelector('figure svg path.line.again')`);
     const text = await browser.evaluate<string>(`${RULES}.innerText`);
     // Four rules made (one 9 weeks ago, one 6, two this week: one added above), said again 8
@@ -277,12 +282,11 @@ describe.skipIf(!ready)('team rules on the dashboard', () => {
       'In the last 12 weeks: 4 team rules made, and rules said again 8 times.',
     );
     expect(text).not.toMatch(/Ann|Bob/);
-    // It stands after the Evidence panel.
     expect(
-      await browser.evaluate<string[]>(
-        "[...document.querySelectorAll('main section.block > h2')].map((h) => h.innerText)",
+      await browser.evaluate<string>(
+        `${RULES}.closest('.result-block').querySelector('h2').innerText`,
       ),
-    ).toEqual(expect.arrayContaining(['Evidence', 'Team rules']));
+    ).toBe('Learned');
     expect(
       await browser.evaluate<number>(
         `${RULES}.querySelectorAll('.rule-weeks-plot > svg .point.made').length * 100 + ${RULES}.querySelectorAll('.rule-weeks-plot > svg .point.again').length`,
@@ -294,7 +298,7 @@ describe.skipIf(!ready)('team rules on the dashboard', () => {
         `[...${RULES}.querySelectorAll('text.end')].map((t) => t.textContent)`,
       ),
     ).toEqual(['2 made', '1 again']);
-    await look(browser, 'weekly-lines', section('Evidence'));
+    await look(browser, 'weekly-lines', RULES);
     // Pointing at a week reads out both of its numbers.
     await browser.evaluate(`${RULES}.scrollIntoView({ block: 'start' })`);
     await browser.evaluate(`(() => {
@@ -329,24 +333,10 @@ describe.skipIf(!ready)('team rules on the dashboard', () => {
     expect(browser.errors).toEqual([]);
   });
 
-  it('a team with nothing shows zeros, and the private workspace no lines', async () => {
-    await open(`#/t/${bolt.slug}`);
-    await browser.waitFor(`!!${RULES}?.querySelector('figure svg path.line.made')`);
-    expect(await browser.evaluate<string>(`${RULES}.innerText`)).toContain(
-      'In the last 12 weeks: 0 team rules made, and rules said again 0 times.',
-    );
-    expect(
-      await browser.evaluate<string[]>(
-        `[...${RULES}.querySelectorAll('text.end')].map((t) => t.textContent)`,
-      ),
-    ).toEqual(['0 made', '0 again']);
-    // The axis still counts 0 to 4, so the zeros read as zeros.
-    expect(
-      await browser.evaluate<string[]>(
-        `[...${RULES}.querySelectorAll('text.tick')].map((t) => t.textContent).filter((t) => /^\\d+$/.test(t))`,
-      ),
-    ).toEqual(['0', '1', '2', '3', '4']);
-    await look(browser, 'weekly-zeros', section('Evidence'));
+  it('a team with nothing has no lines yet, and neither has the private workspace', async () => {
+    await open(`#/results/${bolt.slug}`);
+    await browser.waitFor("!!document.querySelector('main .result-new')");
+    expect(await browser.evaluate<boolean>(`!!${RULES}`)).toBe(false);
     const mine = (
       await app<{ teams: { id: string; slug: string; personal: boolean }[] }>(
         cloud.base,

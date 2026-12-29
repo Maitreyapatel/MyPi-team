@@ -44,6 +44,7 @@ import {
   stopStartingPoints,
 } from '../../packages/platform/src/github-start.js';
 import { mergeProject } from '../../packages/platform/src/records.js';
+import type { TeamResults } from '../../packages/platform/src/results.js';
 import {
   app,
   cloudServer,
@@ -98,6 +99,8 @@ interface Pr {
   fork: boolean;
   /** GitHub's number for the repository it belongs to, when not the repository's own. */
   baseId: number | null;
+  /** Closed by a merge. */
+  merged?: boolean;
   updated: number;
 }
 interface Comment {
@@ -173,7 +176,7 @@ function standIn() {
     created_at: iso(NOW - DAY),
     updated_at: iso(p.updated),
     closed_at: p.state === 'closed' ? iso(p.updated) : null,
-    merged_at: null,
+    merged_at: p.merged ? iso(p.updated) : null,
     head: {
       ref: p.branch,
       sha: p.commits.at(-1),
@@ -3039,5 +3042,43 @@ describe('the GitHub calls this file made', () => {
         'pulls',
       ].sort(),
     );
+  });
+});
+
+describe('what the team’s results say of a card (0.37)', () => {
+  /** A card for the newest commit of pull request 5, then what happens to it, then the merge. */
+  const merged = async (then: (w: World, head: string) => Promise<unknown>) => {
+    const w = await world();
+    w.connect();
+    const pull = w.hub.open(5);
+    await w.deliver('pull_request', w.pullEvent('opened', 5));
+    const head = pull.commits.at(-1)!;
+    expect((await w.post(w.ann, { evidence: record(head), now: code(head) })).status).toBe(200);
+    await then(w, head);
+    const updated = Math.ceil(Date.now() / 1000) * 1000 + 1000;
+    Object.assign(w.hub.pr(5), { state: 'closed', merged: true, updated });
+    await w.deliver('pull_request', w.pullEvent('closed', 5));
+    const at = `teams/${w.team.id}/results`;
+    const { body } = await app<TeamResults>(w.server.base, w.ann.cookie, 'GET', at);
+    expect(body.finished).toHaveLength(1);
+    return body.finished[0]!.proof;
+  };
+  it('complete, and merged as it was: checked', async () => {
+    expect(await merged(async () => {})).toEqual({ state: 'checked', by: 'card' });
+  });
+  it('a push after it: changed after its check', async () => {
+    const proof = await merged(async (w) => {
+      w.hub.push(5);
+      await w.deliver('pull_request', w.pullEvent('synchronize', 5));
+    });
+    expect(proof).toEqual({ state: 'partly', by: null, why: 'before' });
+  });
+  it('it did not pass on a teammate’s computer: not checked in full, though the card stays complete', async () => {
+    const proof = await merged(async (w, head) => {
+      const repeat = { base: null, head: null, noise: null, verdict: 'failed', at: NOW };
+      expect((await w.repeat(w.bob, { pr: 5, head, repeat })).status).toBe(200);
+      expect(w.cards()[0]!.status).toBe('complete');
+    });
+    expect(proof).toEqual({ state: 'partly', by: null, why: 'repeat' });
   });
 });

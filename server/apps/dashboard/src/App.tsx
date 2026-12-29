@@ -8,6 +8,7 @@ import { ToastHost } from '../../../vendor/mypi-client/apps/web/src/ui/Toast.js'
 import { Account } from './Account.js';
 import { api, onServerUpdate } from './api.js';
 import { BoardPage } from './board/Board.js';
+import { ResultsPage } from './results/Results.js';
 import { GoalPage } from './board/Goal.js';
 import { MemoryHistory, MemoryHome, MemoryKept } from './Memory.js';
 import { AppContext, useApp, useLoad, useRoute, useTitle, type App as AppValue } from './hooks.js';
@@ -91,6 +92,8 @@ function Page({ route }: { route: Route }) {
       return <BoardPage show={route.show} />;
     case 'goal':
       return <GoalPage key={route.goal} id={route.goal} />;
+    case 'results':
+      return <ResultsPage team={route.team} weeks={route.weeks} project={route.project} />;
     case 'research':
       return <Forward target={researchTarget(route.ref)} />;
     case 'missing':
@@ -112,6 +115,8 @@ const place = (route: Route) => {
       return `board/${route.show ?? ''}`;
     case 'goal':
       return `goal/${route.goal}`;
+    case 'results':
+      return `results/${route.team ?? ''}`;
     default:
       return route.page;
   }

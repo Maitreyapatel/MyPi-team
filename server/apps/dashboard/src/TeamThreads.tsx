@@ -1,6 +1,6 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
-// A team's measure of its threads (0.35, STEP3 A10), on its Projects tab under the team rules: what was
+// A team's measure of its threads (0.35, STEP3 A10), on its Results page: what was
 // asked through people's MyPis and what came of it, in the five weeks before this one. Counts of
 // work, never of people: the server leaves out whatever could show what one person did, says no exact
 // number, and nothing of a week that goes on. A team of fewer than three has none.
@@ -32,7 +32,8 @@ function Tile({ label, value, detail }: { label: string; value: string | null; d
     </div>
   );
 }
-export function TeamThreads({ team }: { team: TeamWorkspace }) {
+/** `quiet`: nothing at all until there are numbers, for a page that is empty otherwise. */
+export function TeamThreads({ team, quiet = false }: { team: TeamWorkspace; quiet?: boolean }) {
   const loaded = useLoad(
     () => api.get<ThreadWeeks>(`teams/${part(team.id)}/thread-weeks`),
     `team-threads:${team.id}`,
@@ -40,6 +41,7 @@ export function TeamThreads({ team }: { team: TeamWorkspace }) {
   const { data } = loaded;
   if (data && !data.sums) return null;
   const groups = data ? groupsOf(data) : [];
+  if (quiet && !groups.length) return null;
   return (
     <Section title="Questions and requests">
       <p className="muted small">

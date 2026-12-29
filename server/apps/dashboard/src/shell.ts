@@ -157,7 +157,11 @@ export function cloudModel({ me, views, projects, today, route, here }: CloudPar
         ...(views.length ? { sessions: at(to.work({ kind: 'sessions' })) } : {}),
       },
       knowledge: { href: at(to.memory()) },
-      more: [link('Search', at(to.search()), page === 'search')],
+      more: [
+        // What the team finished (0.37): none for someone in no team.
+        ...(inTeam ? [link('Results', at(to.results()), page === 'results')] : []),
+        link('Search', at(to.search()), page === 'search'),
+      ],
     },
     projects: shown,
     ...(shown.length < all.length ? { allProjects: at(to.projects()) } : {}),

@@ -85,6 +85,8 @@ team with `personal = 1` is someone's private workspace: one person, no invites.
 | `thread-store.ts`         | Who sees a thread, how it is shown, counted and deleted                               |
 | `thread-pull.ts`          | The pull request a request ends in: its address, judged, and that it was merged       |
 | `thread-weeks.ts`         | A team's measure of its threads, and the rules by which a sum may be shown            |
+| `results-measure.ts`      | What a team finished and whether it was checked: the counting, from facts only        |
+| `results.ts`              | The Results page's answer: which facts one person may have, and its route             |
 | `goals.ts`                | A team's board: every route, who may do what, and what a computer says of a check     |
 | `goal-store.ts`           | Goals as rows: who reads them, the cursor, leaving, deleting, a project's download    |
 | `goal-pulls.ts`           | Pull requests move cards: the goal of a branch, a new commit, a merge                 |
@@ -606,7 +608,7 @@ What one person of a team asks another, through their MyPis, and the answers (0.
 - **Sums** (`thread_weeks`): raised with the change they count, once for a question or a request, in the
   week it happens. So a week that is over is final. `thread_counts` holds which sums each question of
   a thread raised, for as long as the thread is there.
-- **The measure** (`thread-weeks.ts`, `GET /app/api/teams/:team/thread-weeks`, the team's Projects tab):
+- **The measure** (`thread-weeks.ts`, `GET /app/api/teams/:team/thread-weeks`, the team's Results page):
   the five weeks before this one, for everyone in a team of three or more alike. Exact sums never
   leave the server, since in a small team they say what one person did: each knows their own threads
   and can subtract them. A sum is shown when three people asked, three were asked, and three of what
@@ -698,7 +700,33 @@ its type keeps its name.
   12 weeks from Monday 00:00 UTC, the last one under way. `made` counts live conventions by
   `records.created`, `again` the rows of `github_said_again`, both in the team's projects and
   handbook the caller is a member of. Numbers only, no schema step. Drawn by `TeamRules.tsx` on
-  the Projects tab after the Evidence panel, with a table view.
+  the team's Results page (the Projects tab until 0.37), with a table view.
+
+## What a team finished
+
+The Results page (0.37, `#/results/TEAM`, `GET /app/api/teams/:team/results?weeks=1|4|12&project=ID`) answers from rows that are
+kept anyway. Nothing is stored for it, so there is no schema step, and what is deleted is gone from it.
+
+- **Two files.** `results.ts` reads the facts one person may have: the team's projects they are in (`memberProjects`), and no
+  others. `results-measure.ts` joins and counts them, with no database and no clock.
+- **A merged pull request is always a line.** Only a goal that is done shares that line with it, and only on strong grounds: the
+  server says it is the goal's (`goals.pull`), it holds the very commit that passed, or it was opened from the goal's branch within
+  two days after somebody pressed Done. A goal at work never takes one away. (Looser rules lost merges: two reviews found that.)
+- **Runs and cards go by the commit** they covered. A run without one goes with the first pull request of its branch.
+- **A goal that was opened again** is not finished. What was merged for it stays, and its line says so (`goal_events`).
+- **"Checked" is about the merged commit:** the goal's `passed.commit`, the head a complete card was written for, or the commit a
+  confirmed run covers has to be the pull request's `head`. Anything earlier is "in part", and so is everything else when the
+  goal's own check failed last, or a teammate could not repeat it. A number counts only for the commit it was measured on.
+- **What is not known is said:** projects whose pull requests the server does not hear of (`unseen`), and those it began to hear of
+  lately (`began`). "No check known" is not "not checked": nobody told the server, or it holds a newer word since.
+- **Taken back** is read from the branch that GitHub's Revert button makes, `revert-N-NAME`. No title of a pull request is kept.
+- **Pull requests from before a repository began to count** (`github_starts.started`) are not in it: nobody could check them here.
+- **Nobody is named.** The answer has no person's id beside a line, and `plainBranch` takes a name off the front of a branch. A
+  run's own id begins with its person's, as in every address of a run.
+- **The sums of threads are not in this answer.** They have rules of their own (`thread-weeks.ts`), and never follow a period or a
+  project.
+- `results-lives.test.ts` counts made-up lives of a team twice, once from the life and once from its rows. `results-walk.test.ts` walks
+  at random through real calls. `results-truth.test.ts` and `results-joins.test.ts` hold what a reviewer broke.
 
 ## Evidence on the dashboard
 
@@ -711,7 +739,7 @@ The dashboard shows evidence in two places (0.33). Neither asks GitHub anything.
   HTML or markdown, and the only link is the card's own comment on GitHub.
 - **The run's card** (`runCard` in `evidence-view.ts`) is the person's posted card for the run's
   branch in that project, for the same `ref`. A waiting card, or another project's, gives none.
-- **A team's Evidence panel** is on the team's first tab, after the projects
+- **A team's Evidence panel** is on its Results page, for each repository; in a private workspace after the projects
   (`GET /app/api/teams/:team/evidence`). It reads `team_github`, `teamRepos`, `teamPulls`,
   `teamStartingPoints`, and posted `github_cards`, for the asking person's own projects only.
 - **The numbers** (`measure` in `evidence-measure.ts`) take rows and a window, and nothing else.

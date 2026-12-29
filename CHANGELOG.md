@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.0
+
+- **Results, a page for the team:** what was finished and whether its check passed on exactly the merged commit, what got better, what is
+  checked and waits, how long reviews took, and what was learned. MyPi puts no name on it.
+- **Evidence, team rules and questions moved there** from the team's Projects tab.
+- The data stays as it is: nothing new is stored, and 0.36.0 runs on it too.
+
 ## 0.36.0
 
 - **A board for the team:** goals with "Done when". A card moves when its check passes in someone's session or run, or when its pull

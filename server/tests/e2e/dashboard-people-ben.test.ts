@@ -289,9 +289,9 @@ describe.skipIf(!ready)('Ben, on the dashboard', () => {
   }, 90_000);
 });
 
-describe.skipIf(!ready)('the team’s page', () => {
+describe.skipIf(!ready)('the team’s results', () => {
   const page = async (who: Computer) => {
-    await open(who, `#/t/${a.slug}`);
+    await open(who, `#/results/${a.slug}`);
     await chrome.waitFor(says('Questions and requests'));
   };
   const panel = async () =>
@@ -301,9 +301,14 @@ describe.skipIf(!ready)('the team’s page', () => {
       )
     ).replace(/\n+/g, '\n');
   it('says that there is too little to say, then the sums, and names nobody', async () => {
+    // A team that has nothing at all yet reads one sentence, and none about questions.
+    await open(a.ann, `#/results/${a.slug}`);
+    await chrome.waitFor(says('Nothing to show yet.'));
+    expect(await main()).not.toContain('Questions and requests');
+    await a.share('n_cents', 'Money is counted in cents.', a.api, { type: 'convention' });
     await page(a.ann);
     await chrome.waitFor(says('No numbers yet. The next can come on'));
-    await look('team-threads-few', 'main .stack-lg > :last-child');
+    await look('team-threads-few', 'main .results-page > .block:last-of-type');
     let at = Date.now();
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => at);
     const now = at;
@@ -363,8 +368,8 @@ describe.skipIf(!ready)('the team’s page', () => {
   it('has none of it in a team of two', async () => {
     const two = createTeam(server.ctx.db, a.ann.who.id, 'Two of us');
     joinTeam(server.ctx.db, String(two.id), a.ben.who.id);
-    await open(a.ann, `#/t/${String(two.slug)}`);
-    await chrome.waitFor(says('Team rules'));
+    await open(a.ann, `#/results/${String(two.slug)}`);
+    await chrome.waitFor(says('Nothing to show yet.'));
     // The heading stands there until the page knows how many people there are.
     await chrome.waitFor(`!${says('Loading…')}`);
     expect(await main()).not.toContain('Questions and requests');

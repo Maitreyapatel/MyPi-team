@@ -73,7 +73,7 @@ const whoCard = ({ name, write }: About) =>
  * The day either page last changed in what it says. For a change that matters to people, write it at the
  * top of the page 14 days before it holds: both pages promise that.
  */
-export const CHANGED = '28 December 2026';
+export const CHANGED = '29 December 2026';
 const whoRunsIt = ({ name }: About) => (name ? esc(name) : 'The people who run this server');
 const writeTo = ({ write }: About) =>
   write
@@ -239,6 +239,7 @@ export const privacy = (about: About) =>
     },
     'Goals on a team’s board: the sentence, when it is done, who wrote it, who has it, and what happened to it.',
     'Of a goal you took: its run, its branch, and whether its one check passed, when, on which commit, and the number. Never what a command printed.',
+    'A team’s page of results is worked out from goals, runs, team notes and pull requests when someone opens it. It is kept nowhere, and MyPi puts no name on it.',
     {
       cloud: `From ${FILE_NAMES.from}, for projects where you say yes: names of files your agent is about to change, and when. Each goes after 3 days. When you take your yes back, they are deleted here at once, and on a teammate’s computer when it next connects.`,
       own: 'For projects where you say yes: names of files your agent is about to change, and when. Never their content. Each goes after 3 days. When you take your yes back, they are deleted here at once, and on a teammate’s computer when it next connects.',

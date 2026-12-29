@@ -10,8 +10,6 @@ import { go, useAction, useApp, useLoad, useTitle } from './hooks.js';
 import { Invites } from './Invites.js';
 import { to, type TeamTab } from './routes.js';
 import { TeamEvidence } from './TeamEvidence.js';
-import { TeamRules } from './TeamRules.js';
-import { TeamThreads } from './TeamThreads.js';
 import { TeamGithub } from './TeamGithub.js';
 import type { Person, TeamDetail, TeamRole } from './types.js';
 import {
@@ -256,9 +254,16 @@ export function Team({ team: key, tab }: { team: string; tab: TeamTab }) {
                     : 'No projects yet.'}
               </p>
             )}
-            <TeamEvidence team={team} />
-            {!team.personal && <TeamRules team={team} />}
-            {!team.personal && <TeamThreads team={team} />}
+            {team.personal ? (
+              <TeamEvidence team={team} />
+            ) : (
+              <Section title="Results">
+                <p>
+                  What this team finished, whether it was checked, what got better, and how long
+                  reviews took: <a href={to.results({ team: team.slug })}>Results of {name}</a>
+                </p>
+              </Section>
+            )}
           </>
         )}
         {shown === 'about' && own && <AboutYou own={own} onChanged={reload} />}

@@ -174,6 +174,19 @@ describe('dashboard routes', () => {
     expect(to.projectWork('p_1', { kind: 'sessions' })).toBe('#/p/p_1/work?kind=sessions');
   });
 
+  it('0.37: the results of a team, over the last 4 weeks unless it says otherwise', () => {
+    expect(parseRoute('#/results')).toEqual({ page: 'results', weeks: 4 });
+    expect(parseRoute('#/results/acme?weeks=1&project=p_1')).toEqual({
+      page: 'results',
+      team: 'acme',
+      weeks: 1,
+      project: 'p_1',
+    });
+    expect(parseRoute('#/results/acme?weeks=7')).toMatchObject({ weeks: 4 });
+    expect(parseRoute('#/results/acme/more')).toEqual({ page: 'missing' });
+    // The runs of a team keep their address on the board.
+    expect(parseRoute('#/board/results')).toEqual({ page: 'board', show: 'results' });
+  });
   it("0.36: the board, a goal on it, and what is not on it; Work's Team side leads to the board", () => {
     expect(parseRoute('#/board')).toEqual({ page: 'board' });
     expect(parseRoute('#/board/older')).toEqual({ page: 'board', show: 'older' });
@@ -271,6 +284,8 @@ describe('dashboard routes', () => {
       { page: 'board', show: 'older' },
       { page: 'board', show: 'results' },
       { page: 'goal', goal: 'g_a/b' },
+      { page: 'results', weeks: 4 },
+      { page: 'results', team: 'a/b', weeks: 12, project: 'p_1' },
       { page: 'team', team: 'harbour-crew', tab: 'projects' },
       { page: 'search', q: 'a b?c=d' },
       { page: 'account', tab: 'profile' },

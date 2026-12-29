@@ -192,7 +192,7 @@ function act(ctx: Ctx, call: Call): GoalDetail {
 }
 
 /** Two times that a computer said of one moment differ by how long each call took. */
-const SAME_MS = 60_000;
+const SAME_MS = 10_000;
 /** A result is older than another by more than that before it is left out: how long a call took is in both times. */
 const SLACK_MS = 5_000;
 /** Whether a number is what was asked for. Without a target, any better than at the start is. */
@@ -239,11 +239,12 @@ function told(ctx: Ctx, call: Call): GoalDetail {
     const older = (ago: number) => time(ago) < newest - SLACK_MS;
     const since = (ago: number) => Math.max(goal.taken ?? 0, time(ago));
     const last = goal.passed;
-    // The same pass, said again with the commit that holds it.
+    // The same pass, said again with the commit that holds it. On another commit it is another one, however soon.
     const again =
       !!passed &&
       last?.how === passed.how &&
       last.value === passed.value &&
+      (!last.commit || !passed.commit || last.commit === passed.commit) &&
       Math.abs(last.at - time(passed.ago)) < SAME_MS;
     const late = (!!failed && older(failed.ago)) || (!!passed && !again && older(passed.ago));
     if (failed && !late) {

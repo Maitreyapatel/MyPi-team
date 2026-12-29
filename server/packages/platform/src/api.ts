@@ -160,6 +160,8 @@ export const ROUTES: Route[] = [
         // 0.36: a team's board (goals.ts), and names of files from the day they are taken (goal-files.ts).
         'goals',
         ...(filesOpen(ctx) ? ['files'] : []),
+        // 0.37: the dashboard has a page of what a team finished (results.ts), where a dashboard is served at all.
+        ...(ctx.assets ? ['results'] : []),
       ],
     }),
   },

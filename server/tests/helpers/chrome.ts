@@ -246,6 +246,24 @@ export async function openChrome(
       })) as { data: string };
       return Buffer.from(data, 'base64');
     },
+    /** The page as it goes on paper (A4), as a PDF. */
+    async paper(): Promise<Buffer> {
+      const { data } = (await page('Page.printToPDF', {
+        paperWidth: 8.27,
+        paperHeight: 11.69,
+        printBackground: true,
+      })) as { data: string };
+      return Buffer.from(data, 'base64');
+    },
+    /** Show the page as on paper, or as on a screen again. */
+    async asOnPaper(on: boolean) {
+      await page('Emulation.setEmulatedMedia', { media: on ? 'print' : '' });
+    },
+    /** From the next page on, the browser's clock says this, and goes on from there. */
+    async clock(at: number) {
+      const source = `{ const past = ${at} - Date.now(); const now = Date.now; Date.now = () => now() + past; }`;
+      await page('Page.addScriptToEvaluateOnNewDocument', { source });
+    },
     async close() {
       try {
         ws.close();

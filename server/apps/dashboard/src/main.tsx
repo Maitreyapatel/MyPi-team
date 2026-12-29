@@ -18,6 +18,8 @@ import '../../../vendor/mypi-client/apps/web/src/people/people.css';
 import '../../../vendor/mypi-client/apps/web/src/board/board.css';
 import './layout.css';
 import './pages.css';
+// A team's results (0.37), on paper too.
+import './results/results.css';
 import { App } from './App.js';
 
 // A theme chosen on Account, here or in another tab, applies at once.

@@ -1,6 +1,6 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
-// A team's Evidence panel (0.33, STEP1 E10), on its first tab: for each repository of your projects
+// A team's Evidence panel (0.33, STEP1 E10), on its Results page (a private workspace's first tab): for each repository of your projects
 // that the team's GitHub connection covers, how long pull requests waited for a first approval,
 // with an evidence card and without one, and before MyPi (the starting point). Counts of work,
 // never of people: no name, no ranking. A median of fewer than five reads "Too few to say".

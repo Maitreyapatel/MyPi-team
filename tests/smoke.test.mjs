@@ -106,7 +106,7 @@ test('it starts as a team server, with the dashboard, and no sign-up page', asyn
   // 0.36: a team's board, and names of files for the heads-up, which a server of one's own takes from the start.
   // Cards on pull requests and rules from reviews (`evidence-post`, `review-rules`) need the
   // company's GitHub App.
-  assert.deepEqual(info.features, ['docs', 'keys', 'handbook', 'topics', 'run-agent', 'handoff', 'run-kind', 'run-tried', 'run-evidence', 'note-use', 'note-paths', 'evidence-2', 'threads', 'left-behind', 'goals', 'files']);
+  assert.deepEqual(info.features, ['docs', 'keys', 'handbook', 'topics', 'run-agent', 'handoff', 'run-kind', 'run-tried', 'run-evidence', 'note-use', 'note-paths', 'evidence-2', 'threads', 'left-behind', 'goals', 'files', 'results']);
 });
 
 test('it calls nobody: no address outside this machine, from the start to a signed-in owner', async () => {

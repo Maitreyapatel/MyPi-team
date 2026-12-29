@@ -268,7 +268,9 @@ export async function see(name: string) {
       const seen = await chrome.evaluate<{ over: number; ground: string; odd: string[] }>(`(() => ({
         over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ground: getComputedStyle(document.body).backgroundColor,
-        odd: [...document.querySelectorAll('main .board-page :is(button, a[href], input, select, textarea)')]
+        odd: [...document.querySelectorAll('main :is(.board-page, .results-page) :is(button, a[href], input, select, textarea)')]
+          // What is folded away has no words yet.
+          .filter((el) => el.checkVisibility())
           .flatMap((el) => {
             const label = el.getAttribute('aria-label') || el.innerText?.trim() || el.closest('label')?.innerText.trim() ||
               (el.id && document.querySelector('label[for="' + el.id + '"]')?.innerText) || '';
