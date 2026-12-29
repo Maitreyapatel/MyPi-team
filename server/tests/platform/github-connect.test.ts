@@ -51,6 +51,7 @@ import {
   v1,
   type Person,
 } from '../helpers/cloud.js';
+import { later } from '../helpers/later.js';
 import { invite, joinWithAccount, postForm } from '../helpers/team.js';
 import { tempDir } from '../helpers/tmp.js';
 
@@ -1547,6 +1548,7 @@ describe('a connection covers only what its connecting person could reach', () =
       one.installations = [installed(7001, 'acme', { repository_selection: 'selected' })];
     anns.repos['7001'] = ['acme/api'];
     gh.state.reaches['7001'] = ['acme/api', 'acme/infra'];
+    await later();
     expect((await w.refresh(ann, anns, '7001')).status).toBe(303);
     await installationHintsIdle(server.ctx);
     // Her `tool` went with her reading, Bob's `web` with the installation's. `infra` is not added.
@@ -1558,6 +1560,7 @@ describe('a connection covers only what its connecting person could reach', () =
     // When the installation cannot be asked, the reading still works, and nothing else goes.
     bobs.repos['7001'] = ['acme/api'];
     delete gh.state.reaches['7001'];
+    await later();
     expect((await w.refresh(bob, bobs, '7001')).status).toBe(303);
     await installationHintsIdle(server.ctx);
     expect(w.covered().map((row) => [row.repo, row.by])).toEqual([['acme/api', bob.id]]);
@@ -2802,8 +2805,7 @@ describe('data made by 0.32.1', () => {
     before.close();
     const db = openDb(data);
     try {
-      expect(SCHEMA_VERSION).toBe(15);
-      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 15 });
+      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_VERSION });
       // Additive: the release before still runs on this data.
       expect(SCHEMA_COMPAT).toBe(2);
       expect(

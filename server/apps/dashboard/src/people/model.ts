@@ -75,8 +75,10 @@ export const addressOf = (text: string) =>
     .replace(/\/+$/, '')
     .replace(/\.git$/i, '');
 
+/** What has such an id: a thread, a message in one, or a goal on a board (0.36). */
+type IdKind = 'th' | 'tm' | 'g';
 /** Ids are made by the sender, long and random: whoever sees one learns nothing from it. */
-export function newId(kind: 'th' | 'tm'): string {
+export function newId(kind: IdKind): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
   const text = btoa(String.fromCharCode(...bytes));
   return `${kind}_${text.replaceAll('+', '-').replaceAll('/', '_')}`;
@@ -87,7 +89,7 @@ const sends = new Map<string, { what: string; id: string }>();
  * The id for something sent from a place ("the box on Ben's page"). When the server's answer was lost
  * and the person presses again, the id is the same, so it is there once. Other words get a new one.
  */
-export function sendId(kind: 'th' | 'tm', place: string, body: object): string {
+export function sendId(kind: IdKind, place: string, body: object): string {
   const what = JSON.stringify(body);
   const last = sends.get(place);
   if (last?.what === what) return last.id;

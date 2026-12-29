@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // What the dashboard reads: notes, research results and search, shaped for showing to people.
 import { randomBytes } from 'node:crypto';
+import { exportGoals } from './goal-store.js';
 import {
   evidenceProblem,
   pathsProblem,
@@ -591,6 +592,6 @@ export function exportProjects(db: Db, projects: string[]) {
           .all(id) as Row[]
       ).map((u) => [String(u.id), String(u.name)]),
     );
-    return { project, people, records, use: projectUse(db, id) };
+    return { project, people, records, use: projectUse(db, id), goals: exportGoals(db, id) };
   });
 }

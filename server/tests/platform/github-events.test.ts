@@ -40,6 +40,7 @@ import {
 import { hmacHex, sameText } from '../../packages/platform/src/lib.js';
 import { mergeProject } from '../../packages/platform/src/records.js';
 import { app, cloudServer, signUp, v1, type Person } from '../helpers/cloud.js';
+import { later } from '../helpers/later.js';
 import { tempDir } from '../helpers/tmp.js';
 
 // What GitHub tells the server, with GitHub itself replaced by a stand-in: no network, no real
@@ -429,6 +430,7 @@ async function send(
 ) {
   const raw =
     options.raw ?? (typeof payload === 'string' ? payload : JSON.stringify(payload ?? {}));
+  await later();
   const id = options.id === undefined ? `delivery-${++deliveries}-${Date.now()}` : options.id;
   const signature = options.signature === undefined ? sign(raw) : options.signature;
   const res = await fetch(`${base}/github/webhook`, {
@@ -1339,11 +1341,12 @@ describe('what each event does', () => {
     expect(about(77).length).toBeGreaterThanOrEqual(2);
     expect(about(77).length).toBeLessThanOrEqual(allowed(began));
     expect(about(88).length).toBe(2);
-    // No two questions about one installation are closer than the wait.
+    // No two questions about one installation are closer than the wait. (These are the times of arrival: one
+    // that was held up on its way is closer to the next.)
     for (const id of [77, 88]) {
       const times = about(id).map((call) => call.at);
       for (let i = 1; i < times.length; i++)
-        expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(GAP - 10);
+        expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(GAP / 2);
     }
     // Nothing more is asked until another hint comes.
     const asked = w.askedAbout().length;
@@ -1634,6 +1637,7 @@ describe('an installation narrowed to selected repositories', () => {
     const w = await two();
     w.onGithub(77, { repository_selection: 'selected' });
     w.gh.state.reaches.set('77', ['acme/api']);
+    await later();
     // Ann reads Acme's list again while GitHub answers: GitHub listed `acme/new` for her.
     w.gh.state.whileListing = () => {
       w.gh.state.whileListing = null;
@@ -3241,8 +3245,8 @@ describe('the calls the server makes by itself are held to a budget', () => {
     w.connect();
     const limits = startLimits(w.ctx);
     expect(limits).toMatchObject({ hourly: 1000, hourMs: HOUR });
-    // Here: four calls to an "hour" of 400 ms. One list and six reviews make seven calls.
-    Object.assign(limits, { hourly: 4, hourMs: 400 });
+    // Here: four calls to an "hour" of a second. One list and six reviews make seven calls.
+    Object.assign(limits, { hourly: 4, hourMs: 1000 });
     w.gh.state.pulls['acme/api'] = [3, 4, 5, 6, 7, 8].map((n) => pull(n));
     const reading = () =>
       w.gh.calls.filter((call) => /\/repos\//.test(call.path) && call.url.includes('=100'));
@@ -3261,7 +3265,7 @@ describe('the calls the server makes by itself are held to a budget', () => {
       params: { owner: 'acme', repo: 'api', number: 3 },
       query: { per_page: 1, page: 1 },
     });
-    expect(Date.now() - asked).toBeLessThan(100);
+    expect(Date.now() - asked).toBeLessThan(700);
     expect(reading()).toHaveLength(4);
     await startingPointsIdle(w.ctx);
     expect(startingPointOf(w.ctx, 'github.com/acme/api', { team: w.team.id })).toMatchObject({

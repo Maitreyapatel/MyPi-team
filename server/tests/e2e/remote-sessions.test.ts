@@ -106,7 +106,7 @@ describe.skipIf(!ready)('Pi sessions from a paired browser', () => {
       "!!document.querySelector('dialog.shell-sheet[open]')?.innerText.includes('Sessions')",
     );
     // Going somewhere closes the sheet.
-    await phone.evaluate("location.hash = '#/sessions/new'");
+    await phone.go('#/sessions/new');
     await phone.waitFor("!document.querySelector('dialog.shell-sheet')");
     await phone.waitFor(`!!document.querySelector('select option[value=${JSON.stringify(repo)}]')`);
     // The whole form fits the screen.

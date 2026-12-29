@@ -14,6 +14,8 @@ import '../../../vendor/mypi-client/apps/web/src/work/work.css';
 import '../../../vendor/mypi-client/apps/web/src/project/project.css';
 // People, a person, a thread and Your MyPi (0.35).
 import '../../../vendor/mypi-client/apps/web/src/people/people.css';
+// A team's board and a goal's page (0.36).
+import '../../../vendor/mypi-client/apps/web/src/board/board.css';
 import './layout.css';
 import './pages.css';
 import { App } from './App.js';

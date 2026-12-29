@@ -18,7 +18,9 @@ import { weekOf } from '../../packages/platform/src/lib.js';
 import { fakeBrowser, fakeLink, type FakeLink, type Sse } from '../helpers/links.js';
 import { postForm } from '../helpers/team.js';
 import { messageId, threadId } from '../helpers/threads.js';
+import { goalId } from '../helpers/goals.js';
 import { tempDir } from '../helpers/tmp.js';
+import { inOneWeek, UP_TO_A_MINUTE } from '../helpers/week.js';
 import { browserProof, newCallId, newPairCode, pairLookup, rulesPrint } from '@mypi/protocol';
 
 // One workspace never sees another. Ann and Bob share a team; Eve has her own account and team.
@@ -54,6 +56,8 @@ let thread: string;
 let message: string;
 // What a stranger wrote through Reach out (0.35.1): for the people who run the server.
 let contact: string;
+// 0.36: Bob's goal on the shared project's board.
+let goal: string;
 const SECRETS = [
   // 0.22: which computer added a note, a session summary and a computer's topic names.
   "Ann's laptop",
@@ -86,6 +90,9 @@ const SECRETS = [
   'Crate Movers',
   'cy@crates.example',
   'We lift sixty crates a day',
+  // 0.36: a goal on the team's board, and the name of a file that Bob's agent changes.
+  'Teach the arm to wave',
+  'src/wave-motion.ts',
 ];
 /** The installation Ann's team is connected to, as GitHub numbers it. */
 const INSTALLATION = '7001';
@@ -133,6 +140,12 @@ const snapshot = () =>
       'thread_log',
       'thread_shown',
       'contacts',
+      'goals',
+      'goal_events',
+      'goal_follows',
+      'goal_gone',
+      'file_yes',
+      'file_touches',
       'codes',
       // Who may sign up, and who runs the server.
       'meta',
@@ -150,8 +163,10 @@ const snapshot = () =>
   ]);
 
 beforeAll(async () => {
+  await inOneWeek();
   dir = await tempDir();
-  server = await cloudServer(dir.path);
+  // Names of files are taken here now, or no route would answer for them.
+  server = await cloudServer(dir.path, { filesFrom: 0 });
   ann = await signUp(server, 'Ann');
   eve = await signUp(server, 'Eve');
   team = (await v1<typeof team>(server.base, ann.token, 'POST', 'teams', { name: 'Acme Robotics' }))
@@ -327,6 +342,17 @@ beforeAll(async () => {
   const rules = { stamp: 1, rules: rulesPrint([]) };
   const put = { on: true, answers: true, code: true, work: true, ...rules };
   await v1(server.base, dara.token, 'PUT', `teams/${team.id}/agent`, put);
+  goal = goalId();
+  await v1(server.base, bob.token, 'POST', `projects/${shared}/goals`, {
+    id: goal,
+    text: 'Teach the arm to wave',
+    check: { kind: 'command', command: 'pnpm test wave' },
+    take: true,
+  });
+  await v1(server.base, bob.token, 'PUT', `projects/${shared}/files/yes`, { on: true });
+  await v1(server.base, bob.token, 'POST', `projects/${shared}/files`, {
+    files: [{ path: 'src/wave-motion.ts', ago: 0 }],
+  });
   thread = threadId();
   message = messageId();
   await v1(server.base, bob.token, 'POST', `teams/${team.id}/threads`, {
@@ -383,7 +409,7 @@ beforeAll(async () => {
   });
   expect(wrote.status).toBe(303);
   contact = String(db.prepare('SELECT id FROM contacts').get()!.id);
-}, 60_000);
+}, UP_TO_A_MINUTE);
 afterAll(async () => {
   await memoryStream?.close();
   await pageStream?.close();
@@ -395,6 +421,7 @@ afterAll(async () => {
 const OWN_CHANGES = new Set<string>([
   'POST v1/auth/revoke', // your own sign-ins (safety.test.ts)
   'POST v1/projects', // a project in your own workspace (cloud.test.ts)
+  'POST v1/switches', // projects of your own workspace, by your account's fingerprints (switches.test.ts)
   'POST v1/teams', // a team you own (cloud.test.ts)
   'POST app/signout', // this browser
   'POST app/teams', // a team you own
@@ -431,6 +458,7 @@ const fill = (path: string, project: string, teamKey: string) =>
     .replace(':call', call)
     .replace(':sub', sub)
     .replace(':lookup', lookup)
+    .replace(':goal', goal)
     .replace(':thread', thread)
     .replace(':message', message)
     .replace(':contact', contact);

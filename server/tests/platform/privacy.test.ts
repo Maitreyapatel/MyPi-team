@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDb } from '@mypi/platform';
-import { EVIDENCE_LIMITS, THREAD_LIMITS } from '@mypi/protocol';
+import { EVIDENCE_LIMITS, THREAD_LIMITS, FILE_LIMITS } from '@mypi/protocol';
 import type { Db } from '../../packages/platform/src/db.js';
 import { appManifest, GITHUB_CALLS } from '../../packages/platform/src/github-app.js';
 import { WAITING_DAYS } from '../../packages/platform/src/github-cards.js';
@@ -21,6 +21,7 @@ import { ABOUT } from '../../packages/platform/src/about.js';
 import { CONTACT } from '../../packages/platform/src/contacts.js';
 import {
   CHANGED,
+  FILE_NAMES,
   privacy as privacyOf,
   terms as termsOf,
 } from '../../packages/platform/src/legal.js';
@@ -508,6 +509,53 @@ describe('the front door of MyPi Cloud (0.35.1)', () => {
   const code = readdirSync(SRC)
     .filter((name) => name.endsWith('.ts'))
     .map((name) => [name, readFileSync(join(SRC, name), 'utf8')] as const);
+  it('say at the top, 14 days before, that names of files can go to the server', () => {
+    const about = { cloud: true, name: 'Acme', write: null };
+    const page = privacyOf(about).replace(/<[^>]+>/g, '');
+    const notice = page.indexOf(`New from ${FILE_NAMES.from}: a heads-up`);
+    expect(notice).toBeGreaterThan(0);
+    expect(notice).toBeLessThan(page.indexOf('In short'));
+    expect(page).toContain('Never what is in them.');
+    expect(page).toContain('It does so only after you say yes, once for each project.');
+    const days = (Date.parse(FILE_NAMES.from) - Date.parse(FILE_NAMES.said)) / 86_400_000;
+    expect(days).toBeGreaterThanOrEqual(14);
+    // Who runs a server for their own team tells them.
+    expect(privacyOf({ ...about, cloud: false })).not.toContain('New from');
+  });
+
+  it('say what a team’s board keeps, as its tables hold it (0.36)', async () => {
+    const about = { cloud: true, name: 'Acme', write: null };
+    const plain = (html: string) => html.replace(/<[^>]+>/g, '');
+    for (const page of [plain(privacyOf(about)), plain(privacyOf({ ...about, cloud: false }))]) {
+      expect(page).toContain(
+        'Goals on a team’s board: the sentence, when it is done, who wrote it, who has it',
+      );
+      expect(page).toContain('Never what a command printed.');
+      expect(page).toContain('names of files your agent is about to change, and when.');
+      expect(page).toContain(`Each goes after ${FILE_LIMITS.keepMs / 86_400_000} days.`);
+    }
+    const dir = await tempDir();
+    const db = openDb(dir.path);
+    try {
+      const columns = (table: string) =>
+        (
+          db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all() as { name: string }[]
+        ).map(({ name }) => name);
+      // A column more is a sentence more on that page. None of these is for what a command printed, or for a file's content.
+      expect(columns('goals').join(' ')).toBe(
+        'id project n text why check_ origin author owner offered taken run branch passed failed pull done aside created updated seq',
+      );
+      expect(columns('goal_events').join(' ')).toBe('id goal at what who detail');
+      expect(columns('goal_follows').join(' ')).toBe('goal user');
+      expect(columns('goal_gone').join(' ')).toBe('id project author created seq');
+      expect(columns('file_yes').join(' ')).toBe('project user at');
+      expect(columns('file_touches').join(' ')).toBe('project user path at goal');
+    } finally {
+      db.close();
+      await dir.cleanup();
+    }
+  });
+
   it('are right about cookies: one for the session, one for a trip to GitHub', () => {
     const names = new Set(
       code.flatMap(([, text]) =>

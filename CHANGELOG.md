@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0
+
+- **A board for the team:** goals with "Done when". A card moves when its check passes in someone's session or run, or when its pull
+  request is merged. Nobody drags one.
+- **A heads-up when two people's agents change the same file.** It is off until each person says yes for a project. Then names of files
+  go to this server for 3 days, never what is in them.
+- The data moves to step 18, by itself at the first start. A copy is made before. MyPi from 0.33.0 on works with it.
+
 ## 0.35.5
 
 The first public version. It is the same server that runs MyPi Cloud, for one team on its own machine.

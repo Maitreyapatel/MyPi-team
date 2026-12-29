@@ -37,7 +37,8 @@ const topics = (server: Pick<Server, 'ctx'>) => (token: string, project: string)
   );
 /** Cloud mode: accounts with a private workspace, made directly (sign-up pages have their own tests). */
 async function cloudBackend(dir: string, name: string) {
-  const server = await cloudServer(dir, { name });
+  // Names of files are taken from the first day on (0.36): the client's tests are not about the day.
+  const server = await cloudServer(dir, { name, filesFrom: 0 });
   const { ctx } = server;
   return {
     base: server.base,
@@ -58,6 +59,8 @@ async function cloudBackend(dir: string, name: string) {
           .run(join.project, id, Date.now());
       return { token: issueToken(ctx.db, id, 'device', `${personName}'s laptop`).token, id };
     },
+    /** Each computer has a token of its own, and so its own count of calls. */
+    signIn: (person: string) => issueToken(ctx.db, person, 'device', 'A computer').token,
     joinTeam: (team: string, person: string) => Promise.resolve(joinTeam(ctx.db, team, person)),
     /** The person's browser on the dashboard: remote use through /app/api, as the pages use it. */
     async browser(person: string) {

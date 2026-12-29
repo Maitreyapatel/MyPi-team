@@ -17,6 +17,9 @@ Whoever has the server's database file can read this:
 - **The activity log:** who did what, and when. Not what a note says.
 - **The people:** names, email addresses, and a name for each signed-in computer. Of a computer that signs in with a code, its
   network address, for about a day. Passwords and sign-ins are stored as hashes.
+- **The team's board:** each goal, who has it, its branch and commits, and whether its check passed. Never what a check printed.
+- **Names of files** that someone's agent is about to change, only after that person said yes for a project. Never what is in
+  them. A name goes after 3 days.
 - **Threads between two people** who ask each other's MyPi: every message, what an answer came from, and the times. On
   the dashboard only the two of them see a thread. An answer can hold the words of a private note, but only when its owner
   sent it or allowed it.

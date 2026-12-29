@@ -893,8 +893,7 @@ describe('data made by 0.33.0', () => {
     before.close();
     const db = openDb(data);
     try {
-      expect(SCHEMA_VERSION).toBe(15);
-      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 15 });
+      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_VERSION });
       // Additive: the release before still runs on this data.
       expect(SCHEMA_COMPAT).toBe(2);
       expect(

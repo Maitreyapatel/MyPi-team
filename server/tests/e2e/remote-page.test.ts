@@ -91,7 +91,7 @@ describe.skipIf(!ready)("a computer's page in the cloud", () => {
     expect(await chrome.evaluate<boolean>("!!document.querySelector('.shell-ask')")).toBe(true);
     // Its Today, once the computer has answered.
     await chrome.waitFor("document.querySelector('main h1')?.innerText === 'Today'");
-    await chrome.evaluate("location.hash = '#/memories/you'");
+    await chrome.go('#/memories/you');
     await chrome.waitFor("document.body.innerText.includes('Prefers short answers')");
     // The key cannot be read out of the browser.
     expect(
@@ -122,9 +122,9 @@ describe.skipIf(!ready)("a computer's page in the cloud", () => {
     expect(await href('MyPi Cloud')).toBe('/app#/');
     expect(await href('Help')).toBe('/docs');
     // The computer's own Team page points to the cloud's teams instead.
-    await chrome.evaluate("location.hash = '#/team'");
+    await chrome.go('#/team');
     await chrome.waitFor('!!document.querySelector(\'a[href="/app#/teams"]\')');
-    await chrome.evaluate("location.hash = '#/memories/you'");
+    await chrome.go('#/memories/you');
     await chrome.waitFor("document.body.innerText.includes('Prefers short answers')");
     expect(chrome.errors).toEqual([]);
   }, 60_000);
@@ -313,7 +313,7 @@ describe.skipIf(!ready)("a computer's page in the cloud", () => {
   it('works on a phone-sized screen, paired on its own', async () => {
     const phone = await browser({ width: 400, mobile: true });
     await pairByCode(phone);
-    await phone.evaluate("location.hash = '#/memories/you'");
+    await phone.go('#/memories/you');
     await phone.waitFor("document.body.innerText.includes('Prefers short, direct answers')");
     const wide = await phone.evaluate<number>('document.documentElement.scrollWidth');
     expect(wide).toBeLessThanOrEqual(401);

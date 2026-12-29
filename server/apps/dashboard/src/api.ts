@@ -106,6 +106,7 @@ export const part = encodeURIComponent;
 export const api = {
   get: <T>(path: string) => call<T>('GET', path),
   post: <T = { ok: true }>(path: string, body?: unknown) => call<T>('POST', path, body),
+  put: <T = { ok: true }>(path: string, body?: unknown) => call<T>('PUT', path, body),
   del: <T = { ok: true }>(path: string) => call<T>('DELETE', path),
   /** The address of a file download (a plain link with `download`). */
   file: (path: string) => API + path,

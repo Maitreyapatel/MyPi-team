@@ -9,7 +9,12 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 /** The MyPi checkout to test with: MYPI_CLIENT_DIR, else ../MyPi. */
 export const CLIENT = resolve(ROOT, process.env.MYPI_CLIENT_DIR ?? '../MyPi');
-export const MYPI = join(CLIENT, 'bin', 'mypi-dev');
+/** Its program: as it was built there, when `pnpm check` found that it is (scripts/check-beside.mjs), else its sources. */
+export const MYPI = join(
+  CLIENT,
+  'bin',
+  process.env.MYPI_TEST_BUILT === '1' ? 'mypi-built' : 'mypi-dev',
+);
 export const haveClient = existsSync(MYPI);
 export interface Env {
   HOME: string;

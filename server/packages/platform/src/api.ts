@@ -11,6 +11,9 @@ import {
   type InfoResponse,
   type MeResponse,
   type PushOp,
+  switchesProblem,
+  type SwitchesAnswer,
+  type SwitchesBody,
 } from '@mypi/protocol';
 import {
   bearer,
@@ -39,12 +42,15 @@ import { getMeta, memberProjects, settings, type Row } from './db.js';
 import { LINK_ROUTES } from './link-routes.js';
 import { PROGRESS_ROUTES } from './progress.js';
 import { TOPIC_ROUTES } from './memory.js';
+import { filesOpen } from './goal-files.js';
+import { GOAL_ROUTES } from './goals.js';
 import { NOTE_USE_ROUTES } from './note-use.js';
 import { THREAD_ROUTES } from './threads.js';
 import { readJson, sendJson } from './lib.js';
 import { EVIDENCE_ROUTES } from './evidence-routes.js';
 import { projectInfo, PROJECT_ROUTES } from './projects.js';
 import { TEAM_ROUTES } from './team-routes.js';
+import { setSwitches, switchesOf } from './switches.js';
 import { ensureMe, ensurePersonal, teamsOf } from './teams.js';
 import { pull } from './records.js';
 import { pushWithin } from './room.js';
@@ -147,6 +153,13 @@ export const ROUTES: Route[] = [
         ...(ctx.mode === 'cloud' ? ['agent-page'] : []),
         // 0.35: threads between two people of a team, through their MyPis (threads.ts).
         'threads',
+        // 0.35.7: notes that are out of use stay behind when a project goes to a team (`leaveBehind`).
+        'left-behind',
+        // 0.35.8: `mypi cloud off` holds on all of a person's computers (switches.ts).
+        ...(ctx.mode === 'cloud' ? ['switches'] : []),
+        // 0.36: a team's board (goals.ts), and names of files from the day they are taken (goal-files.ts).
+        'goals',
+        ...(filesOpen(ctx) ? ['files'] : []),
       ],
     }),
   },
@@ -222,7 +235,25 @@ export const ROUTES: Route[] = [
         ) as MeResponse['projects'],
         version: SERVER_VERSION,
         teams: teamsOf(ctx.db, String(user.id)),
+        ...(ctx.mode === 'cloud' ? { switches: switchesOf(ctx.db, String(user.id)) } : {}),
       };
+    },
+  },
+  {
+    // Projects of the caller's own private workspace, off or on again: `mypi cloud off` and `on` (0.35.8).
+    method: 'POST',
+    path: 'switches',
+    auth: 'device',
+    scope: 'self',
+    modes: ['cloud'],
+    run(ctx, { user, body }): SwitchesAnswer {
+      const problem = switchesProblem(body);
+      if (problem) fail(400, problem);
+      const me = String(user.id);
+      // A computer that does not say what it has read has read nothing.
+      const said = { seen: {}, ...body } as unknown as SwitchesBody;
+      const deleted = setSwitches(ctx, me, said);
+      return { switches: switchesOf(ctx.db, me), deleted };
     },
   },
   {
@@ -266,6 +297,7 @@ export const ROUTES: Route[] = [
   ...TOPIC_ROUTES,
   ...NOTE_USE_ROUTES,
   ...THREAD_ROUTES,
+  ...GOAL_ROUTES,
   {
     method: 'POST',
     path: 'push',
@@ -292,6 +324,7 @@ export const ROUTES: Route[] = [
         cursors(query.get('since') ?? ''),
         Number(query.get('limit') ?? 500),
         api ?? 1,
+        query.get('times') === '1',
       );
       return {
         ...page,

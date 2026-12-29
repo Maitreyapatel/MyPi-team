@@ -19,12 +19,16 @@ import { sendJson, UserError } from './lib.js';
 import { Links } from './links.js';
 import { Live } from './live.js';
 import { handlePage } from './pages.js';
-import { forgetAnswered, Refused } from './records.js';
+import { filesFrom } from './goal-files.js';
+import { goalsFollowPulls } from './goal-pulls.js';
+import { forgetLeftGoals } from './goal-store.js';
+import { forgetAnswered, Refused, takeBackAlong } from './records.js';
 import { freeOn } from './room.js';
 import { Work } from './share.js';
 import { startSignup } from './signup.js';
 import { nameOrg } from './teams.js';
 import { forgetRestored } from './accounts.js';
+import { clearOff } from './switches.js';
 import { forgetLeft } from './thread-store.js';
 import { SERVER_VERSION } from './version.js';
 
@@ -66,6 +70,8 @@ export interface PlatformOptions {
    * cloud mode, off for a team server, whose operator could otherwise act through paired browsers).
    */
   remote?: boolean | undefined;
+  /** From when on names of files may come here, in ms (default: the day the privacy page names, on MyPi Cloud). */
+  filesFrom?: number | undefined;
 }
 /** An https address made of letters, digits, dots, dashes and slashes: nothing a shell reads. */
 export const installUrlOk = (url: string) =>
@@ -104,6 +110,12 @@ export function createPlatform(options: PlatformOptions) {
     // What a release from before 0.35.1 kept of what was deleted: words in old answers, names in the log.
     forgetAnswered(options.db);
     unnameGone(options.db);
+    // What a release from before 0.35.7 took along into a team, though its person had not read it on a list.
+    takeBackAlong(options.db);
+    // What somebody switched off, and a release from before 0.35.7 let back in.
+    clearOff(options.db);
+    // Goals of people who left while a release from before 0.36 ran on this data (a rollback).
+    forgetLeftGoals(options.db);
   });
   // A missing or broken setting never stops the server: the App is off and the operator sees why.
   const github = loadGithubApp(options.dir ?? null, options.githubEnv);
@@ -139,6 +151,7 @@ export function createPlatform(options: PlatformOptions) {
     tries: new Map(),
     days: new DayCounts(),
     work: new Work(),
+    filesFrom: options.filesFrom ?? filesFrom(mode),
     free: freeOn(options.dir ?? null),
   };
   // What a person changes in a day is counted as it is logged (share.ts).
@@ -210,6 +223,8 @@ export function createPlatform(options: PlatformOptions) {
   resumeStartingPoints(ctx);
   // Evidence cards follow their pull requests (github-cards.ts): one handler for the process.
   listenForPulls();
+  // So do the goals on a team's board (goal-pulls.ts).
+  goalsFollowPulls();
   // What GitHub left that is kept only for a time goes once an hour, with or without an App.
   const stopSweep = sweepGithub(ctx);
   // Cards from before 0.34.2 that show notes their team does not have are made anew, once.

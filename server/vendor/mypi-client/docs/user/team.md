@@ -98,6 +98,8 @@ git has nothing a teammate's computer can match: they link theirs with `mypi clo
 | Evidence of runs you share, as their card shows it          | Evidence of your sessions                           |
 | How often team rules reached and helped, as numbers         | Which sessions or agents they reached               |
 | A team rule you make from review remarks                    | The review remarks `mypi team review-repeats` reads |
+| Goals, and whether the check of one you took passed         | What a check printed, and any other command         |
+| Names of files your agents change, once you say yes         | What is in those files                              |
 
 A card goes on a pull request only where you said yes, for that project. See
 [Evidence](evidence.md#posting-the-card-on-the-pull-request). Once posted, the server keeps it
@@ -117,14 +119,20 @@ Before a note goes, MyPi checks it every time:
   `--here` to this one. Only you share it again, with `mypi memory share N`. It holds for the notes
   it replaced and for its new words, and when you undo, move, merge or leave something.
 - **A note you take back goes from your team's computers** with their next sync, from their history
-  too. `mypi team status` names notes that you once kept and a team has: older versions let some out.
+  too, and so do the words you corrected since. `mypi team status` names notes that you once kept and
+  a team has: older versions let some out.
+- **What is from before stays with you.** Notes you wrote before your team had the project go when you
+  share them, with `mypi team share` or one by one. Until then they say "not shared yet", and
+  `mypi team status` counts them. The same holds for what MyPi learns later from a session before
+  that. Your agents are given such a note, and may use its words in a new one. Keep a note that
+  nobody should hear of: `mypi memory private N`.
 - **Notes about you never go to a team.** Notes that look personal the first time ("I prefer…",
   "the user likes…", your own name) stay on your own computers. `mypi memory share N` shares one
   anyway.
 - **Secrets block a note.** Keys, tokens, passwords in links. Fix the text and it goes. The server
   checks again.
 - **Home folders** become `~` (`/home/alice/work/api` → `~/work/api`).
-- **A short wait.** New notes go after 10 minutes, so you can keep one back first.
+- **A short wait.** New notes go after 10 minutes, so you can keep one back first. Correct one in that time, and only the new words go.
   `mypi memory private N` keeps it to your own computers, never the team; so do
   `/memory private N` in Pi and **Keep to my computers** in the browser.
   `mypi memory private N --here` (**This computer only**) keeps it on this computer only. Change the
@@ -609,9 +617,10 @@ In `mypi ui`, the team's work is where your own is:
 - **Today**, under **Needs you:** notes waiting for your OK, two changes made at once (keep yours,
   use theirs or keep both), suggestions for your notes, comments, work handed to you, and notes
   to move to the handbook. Each item links to where it belongs: a note, a run, a project.
-- **Work → Team:** your teammates' runs at work, live, and the results the team shared. Comment on
-  a teammate's run to suggest something; the person who started it can turn it into a direction
-  for its agents. A result opens with what worked, what failed, and the report.
+- **Work → Board:** the team's goals in four columns, **To take**, **At work**, **Checked** and **Done**. A card moves when its
+  check passes. See [The board](board.md). A goal's page shows the run that works on it, with a box to suggest something. The
+  person who started it can turn that into a direction for its agents. **Results from before**, at the foot of the board,
+  lists the team's runs and what they came to.
 - **People:** who is in your teams, whether their MyPi answers, and your threads with them. See
   [Your MyPi, and your teammates'](#your-mypi-and-your-teammates).
 - **Knowledge → Team handbook:** the handbook, and **Who knows about…**: who wrote about a topic, by
@@ -622,7 +631,7 @@ In `mypi ui`, the team's work is where your own is:
   links, **Start here** (the conventions, commands and decisions the team relies on, pinned and
   voted first) and recent activity. Its name opens the project's page.
 
-Not in a team yet? Work has no Team list and Knowledge no handbook; the Team page says how to start
+Not in a team yet? There is no board, and Knowledge has no handbook; the Team page says how to start
 or join a team.
 
 Today shows a weekly digest (Monday by default: `mypi settings team-digest-day 5` for Friday, 0 for
@@ -631,7 +640,8 @@ off). Comments on your work, questions that wait for you and answers you get arr
 
 ## Runs with a team
 
-Runs in a team project share a live card while they work and a summary when they finish. A new run
+Runs in a team project share a live card while they work and a summary when they finish. Each has a card on the team's
+[board](board.md) by itself. A new run
 starts with what teammates' runs in the same project found, failures first, so agents skip known
 dead ends. `mypi team runs` lists results. `mypi settings team-share-runs off` turns summaries off.
 
@@ -646,8 +656,9 @@ new-run form, or use `mypi research run NAME --private`. What it learned is save
 stays private: to give the team a result, start the run again without it. A pull request of it carries its
 report, so MyPi asks you first.
 
-**Let teammates steer a run.** In **Work → Team**, tick **Let teammates suggest directions** under
-your own run. Teammates then see **as a direction** next to the comment box under it. Such a suggestion reaches the run's agents at once, marked as a teammate's
+**Let teammates steer a run.** On the page of its goal on the [board](board.md), tick **Let teammates suggest directions**. A
+run with no goal has the tick under **Results from before**. Teammates then see **as a direction** next to the comment box
+under it. Such a suggestion reaches the run's agents at once, marked as a teammate's
 suggestion, and its author is told when it was used. It is off unless you turn it on, and the
 run's sandbox and limits stay the same. Without it, a comment waits for you to choose **Use as
 direction**.

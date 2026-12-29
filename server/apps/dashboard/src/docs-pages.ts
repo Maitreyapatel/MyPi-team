@@ -25,6 +25,7 @@ export const ORDER = [
   'remote',
   'sessions',
   'team',
+  'board',
   'at-work',
   'packages-and-settings',
   'commands',

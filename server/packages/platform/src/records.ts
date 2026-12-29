@@ -10,6 +10,7 @@ import {
   nameWords,
   OP_ID,
   type PullResponse,
+  type PartTimes,
   type PushOp,
   type PushResult,
   type RecordKind,
@@ -18,9 +19,11 @@ import {
 import {
   audit,
   CLOCK_WORDS,
+  getMeta,
   memberProjects,
   now,
   role,
+  setMeta,
   transaction,
   unnameProject,
   type Db,
@@ -31,6 +34,7 @@ import { forgetUncounted, plainKey } from './github-installations.js';
 import { recordJudge } from './given-out.js';
 import { isWhole } from './names.js';
 import { neverHad } from './newcomers.js';
+import { cameBack, floorOf, offInMe } from './switches.js';
 import { isPersonal, QUOTA, teamOfProject } from './teams.js';
 
 /** Thrown when a whole push is refused. */
@@ -50,6 +54,7 @@ export function toRecord(row: Row): TeamRecord {
     updated: Number(row.updated),
   };
 }
+const timesIn = (row: Row) => (row.times ? (JSON.parse(String(row.times)) as PartTimes) : null);
 const getRecord = (db: Db, project: string, kind: string, uid: string) =>
   db
     .prepare('SELECT rowid AS row, * FROM records WHERE project = ? AND kind = ? AND uid = ?')
@@ -70,6 +75,7 @@ function write(
   action: string,
   /** The computer that sent it (its sign-in's label), kept only when the record is created. */
   device: string | null = null,
+  times: PartTimes | null = null,
 ): TeamRecord {
   const seq = audit(db, user, `${op.kind}.${action}`, {
     project: op.project,
@@ -77,10 +83,12 @@ function write(
     detail: op.kind === 'note' && next.data.status ? { status: next.data.status } : undefined,
   });
   db.prepare(
-    `INSERT INTO records(kind, uid, project, author, updated_by, version, deleted, data, seq, created, updated, device)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO records(kind, uid, project, author, updated_by, version, deleted, data, seq, created, updated, device,
+       times)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(project, kind, uid) DO UPDATE SET updated_by = excluded.updated_by, version = excluded.version,
-       deleted = excluded.deleted, data = excluded.data, seq = excluded.seq, updated = excluded.updated`,
+       deleted = excluded.deleted, data = excluded.data, seq = excluded.seq, updated = excluded.updated,
+       times = excluded.times`,
   ).run(
     op.kind,
     op.uid,
@@ -94,10 +102,13 @@ function write(
     next.created,
     now(),
     device,
+    times && !next.deleted ? JSON.stringify(times) : null,
   );
   const stored = getRecord(db, op.project, op.kind, op.uid)!;
   // Search finds live notes by their text.
   if (op.kind === 'note') {
+    // It stands there again: what it said when it stayed behind is an older state of it.
+    db.prepare('DELETE FROM left_behind WHERE project = ? AND uid = ?').run(op.project, op.uid);
     db.prepare('DELETE FROM notes_fts WHERE rowid = ?').run(Number(stored.row));
     if (!next.deleted && typeof next.data.text === 'string')
       db.prepare('INSERT INTO notes_fts(rowid, text) VALUES (?, ?)').run(
@@ -132,15 +143,32 @@ function applyOp(db: Db, user: string, op: PushOp, device: string | null): PushR
       .every(isWhole)
   )
     return { opId, ok: false, error: 'The text holds half of a character. Write it again.' };
+  // Forgotten on their own computer: what it said when it stayed behind goes too, though the note itself is gone here.
+  if (op.kind === 'note' && op.deleted)
+    db.prepare('DELETE FROM left_behind WHERE project = ? AND uid = ? AND user = ?').run(
+      project,
+      String(op.uid),
+      user,
+    );
   const merged = mergeOp(old, op, {
     user,
     role: role(db, project, user),
     now: now(),
     personal: isPersonal(db, project),
     ...(where ? { key: String(where.remote), workspace: String(where.team) } : {}),
+    off: (scope) => offInMe(db, user, scope),
+    cameBack: (key) => cameBack(db, user, key),
+    times: row ? timesIn(row) : null,
   });
   if (!merged.ok)
-    return { opId, ok: false, error: merged.error, ...(merged.code ? { code: merged.code } : {}) };
+    return {
+      opId,
+      ok: false,
+      error: merged.error,
+      ...(merged.code ? { code: merged.code } : {}),
+      // It was there already, by an older MyPi: this computer may have read it before, and gets it no more.
+      ...(op.ages && old && merged.code === 'exists' ? { record: old } : {}),
+    };
   if (merged.action === 'create') {
     const size = db.prepare('SELECT COUNT(*) AS n FROM records WHERE project = ?').get(project);
     const most = where?.remote === 'me:' ? QUOTA.recordsInMe : QUOTA.recordsPerProject;
@@ -159,7 +187,20 @@ function applyOp(db: Db, user: string, op: PushOp, device: string | null): PushR
         };
     }
   }
-  if (merged.action === 'none') return { opId, ok: true, ...(old ? { record: old } : {}) };
+  // A computer that says how long ago it changed what hears when the parts there were changed (0.35.8).
+  const dated = (record: TeamRecord): TeamRecord =>
+    op.ages && merged.times ? { ...record, times: merged.times } : record;
+  if (merged.action === 'none') {
+    if (row && merged.times)
+      db.prepare('UPDATE records SET times = ? WHERE rowid = ?').run(
+        JSON.stringify(merged.times),
+        Number(row.row),
+      );
+    return { opId, ok: true, ...(old ? { record: dated(old) } : {}) };
+  }
+  // Its project was off for a while (0.35.8): the versions go on from there.
+  if (merged.action === 'create' && where?.remote === 'me:')
+    merged.next.version += floorOf(db, user, merged.next.data.scope);
   // A suggestion's reason is not kept at all (0.34.2). A run's evidence is, as it was sent: released
   // computers count on that, and on the same answer. Every way out judges it (given-out.ts).
   const next =
@@ -169,7 +210,8 @@ function applyOp(db: Db, user: string, op: PushOp, device: string | null): PushR
           data: recordJudge(db)({ kind: 'comment', project, data: merged.next.data }),
         }
       : merged.next;
-  return { opId, ok: true, record: write(db, user, op, next, merged.action, device) };
+  const record = write(db, user, op, next, merged.action, device, merged.times);
+  return { opId, ok: true, record: dated(record) };
 }
 /**
  * What is kept of an answer for 30 days, so that a call sent twice is done once (0.35.1): which record it
@@ -233,9 +275,40 @@ export function push(db: Db, user: string, ops: PushOp[], device: string | null 
     }),
   );
   db.prepare('DELETE FROM applied WHERE at < ?').run(now() - 30 * 86_400_000);
+  dropOldStates(db);
   const bytes = results.reduce((sum, one) => sum + Buffer.byteLength(JSON.stringify(one)), 0);
   return { results, changed: [...changed], bytes, kept };
 }
+/** How long the last state of a note that stayed behind is there for its person's other computers. */
+const LEFT_FOR = 30 * 86_400_000;
+/**
+ * A note of this person did not go along when its project went to a team (`leaveBehind`), and this computer hears now
+ * that it is gone from there. First it gets what the note said last (0.35.7), as it would have, had it looked a moment
+ * earlier. Any MyPi reads the two in this order: marked wrong or corrected, and then for this computer alone.
+ */
+function lastState(db: Db, user: string, record: TeamRecord): TeamRecord[] {
+  if (record.kind !== 'note' || !record.deleted || record.author !== user) return [];
+  const row = db
+    .prepare(
+      `SELECT version, data FROM left_behind WHERE project = ? AND uid = ? AND user = ? AND version = ? AND at > ?`,
+    )
+    .get(record.project, record.uid, user, record.version - 1, now() - LEFT_FOR) as Row | undefined;
+  if (!row) return [];
+  const data = JSON.parse(String(row.data)) as Record<string, unknown>;
+  return [{ ...record, version: Number(row.version), deleted: false, data }];
+}
+/** Someone is not in a project any more: no computer of theirs asks for that, and nobody else gets it. */
+export const forgetLeftBehind = (db: Db, project: string, user: string) =>
+  db.prepare('DELETE FROM left_behind WHERE project = ? AND user = ?').run(project, user);
+const dropOldStates = (db: Db) =>
+  db.prepare('DELETE FROM left_behind WHERE at < ?').run(now() - LEFT_FOR);
+/** What the server still has of these notes of a person, for their own download. */
+export const leftBehindBy = (db: Db, user: string) =>
+  (
+    db
+      .prepare('SELECT project, uid, data, at FROM left_behind WHERE user = ? ORDER BY at, uid')
+      .all(user) as Row[]
+  ).map((row) => ({ ...row, data: JSON.parse(String(row.data)) as Record<string, unknown> }));
 /** Records newer than the cursors, across the user's projects, in seq order. */
 export function pull(
   db: Db,
@@ -243,6 +316,8 @@ export function pull(
   since: Record<string, number>,
   limit = LIMITS.pullPage,
   api = 3,
+  /** Also when each part of a note was changed, where that is known (0.35.8). */
+  times = false,
 ): Omit<PullResponse, 'projects'> {
   const projects = memberProjects(db, user, api, true);
   const removed = Object.keys(since).filter((p) => !projects.includes(p));
@@ -259,7 +334,10 @@ export function pull(
     )
     .all(JSON.stringify(cursors), size + 1) as Row[];
   const more = rows.length > size;
-  const page = rows.slice(0, size).map(toRecord);
+  const page = rows.slice(0, size).map((row): TeamRecord => {
+    const since = times && row.author === user ? timesIn(row) : null;
+    return { ...toRecord(row), ...(since ? { times: since } : {}) };
+  });
   const top = more
     ? page.at(-1)!.seq
     : Number((db.prepare('SELECT MAX(seq) AS seq FROM audit').get() as Row).seq ?? 0);
@@ -270,7 +348,7 @@ export function pull(
   const judge = recordJudge(db);
   const records = page
     .filter((record) => !never.has(record))
-    .map((record) => ({ ...record, data: judge(record) }));
+    .flatMap((record) => [...lastState(db, user, record), { ...record, data: judge(record) }]);
   const ids = [...new Set(records.flatMap((r) => [r.author, r.updatedBy]))];
   const users = Object.fromEntries(
     ids.map((id) => {
@@ -336,12 +414,104 @@ export function keepPersonal(db: Db, project: string, by: string): number {
   }
   return kept;
 }
+/** Notes that say nothing any more: replaced by new words, or marked wrong. */
+const OUT_OF_USE = `json_extract(r.data, '$.status') NOT IN ('active', 'pinned')`;
+/**
+ * What is out of use stays out as well (0.35.7), whichever MyPi asks: the list that its person reads and says yes to has
+ * neither the words they corrected nor what they marked wrong. Their votes and comments on such a note go with it. A
+ * deleted record without the word `kept` leaves the note on their computers, for nobody else. Returns which notes.
+ */
+export function leaveBehind(db: Db, project: string, by: string): Set<string> {
+  const rows = db
+    .prepare(
+      `SELECT r.* FROM records r WHERE r.project = ? AND r.kind = 'note' AND r.deleted = 0 AND ${OUT_OF_USE}`,
+    )
+    .all(project) as Row[];
+  takeAway(db, project, rows.map(toRecord), by);
+  return new Set(rows.map((row) => String(row.uid)));
+}
+/** Take these notes of one project out of it, with what their authors said about them. */
+function takeAway(db: Db, project: string, notes: TeamRecord[], by: string) {
+  if (!notes.length) return;
+  const about = new Map<string, TeamRecord[]>();
+  for (const row of db
+    .prepare(
+      "SELECT * FROM records WHERE project = ? AND kind IN ('vote', 'comment') AND deleted = 0",
+    )
+    .all(project) as Row[]) {
+    const one = toRecord(row);
+    const uid = String(one.data.note ?? one.data.on ?? '').replace(/^note:/, '');
+    about.set(uid, [...(about.get(uid) ?? []), one]);
+  }
+  const last = db.prepare(
+    'INSERT OR REPLACE INTO left_behind(project, uid, user, version, data, at) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  for (const note of notes) {
+    const said = (about.get(note.uid) ?? []).filter((one) => one.author === note.author);
+    for (const record of [note, ...said])
+      write(
+        db,
+        by,
+        { kind: record.kind, uid: record.uid, project },
+        { ...record, version: record.version + 1, deleted: true, data: {} },
+        'delete',
+      );
+    last.run(project, note.uid, note.author, note.version, JSON.stringify(note.data), now());
+  }
+}
+/** In `meta`: up to which number of the log it was looked at. */
+const TOOK_BACK = 'took_back';
+/**
+ * Before 0.35.7 such notes went along into the team, and nobody had read them on a list. The log says when their
+ * project came there (`project.move`), or when they did (`note.merge`), and by its numbers that none was changed since:
+ * so they were out of use already. They are taken back. Asked from the few lines that say so, and from those since the
+ * last start: a project's log is long, and a server that starts answers nobody. Returns how many there were.
+ */
+export function takeBackAlong(db: Db): number {
+  dropOldStates(db);
+  const since = getMeta<number>(db, TOOK_BACK) ?? 0;
+  const WITH_A_TEAM = `JOIN projects p ON p.id = r.project JOIN teams t ON t.id = p.team AND t.personal = 0
+    WHERE r.kind = 'note' AND r.deleted = 0 AND ${OUT_OF_USE}`;
+  const moves = db
+    .prepare(
+      `SELECT project, actor, max(seq) AS seq FROM audit WHERE action = 'project.move' AND project IS NOT NULL
+         AND seq > ? GROUP BY project, actor`,
+    )
+    .all(since) as Row[];
+  const before = db.prepare(
+    `SELECT r.* FROM records r ${WITH_A_TEAM} AND r.project = ? AND r.author = ? AND r.seq < ?`,
+  );
+  const merged = db.prepare(
+    `SELECT r.* FROM audit a CROSS JOIN records r ON r.project = a.project AND r.seq = a.seq
+     ${WITH_A_TEAM} AND a.seq > ? AND a.action = 'note.merge' AND a.target = r.uid AND a.actor = r.author`,
+  );
+  const rows = [
+    ...moves.flatMap(
+      (move) => before.all(String(move.project), String(move.actor), Number(move.seq)) as Row[],
+    ),
+    ...(merged.all(since) as Row[]),
+  ].map(toRecord);
+  const found = [...new Map(rows.map((note) => [`${note.project} ${note.uid}`, note])).values()];
+  for (const [project, author] of new Map(
+    found.map((n) => [`${n.project} ${n.author}`, [n.project, n.author]]),
+  ).values() as Iterable<[string, string]>)
+    takeAway(
+      db,
+      project,
+      found.filter((note) => note.project === project && note.author === author),
+      author,
+    );
+  const { seq } = db.prepare('SELECT coalesce(max(seq), 0) AS seq FROM audit').get() as Row;
+  setMeta(db, TOOK_BACK, Number(seq));
+  return found.length;
+}
 /**
  * Merge a project of someone's private workspace into another of their projects (0.25): every
  * record moves, keeping its author, versions, votes and comments, with a new seq so computers pull
  * it again. The project stays as a pointer (`merged_into`) for that person's other computers. When
- * the target is a team's project, notes that look personal go to `me:` first (`keepPersonal`),
- * and research and web notes wait for a teammate's OK, as when a project moves into a team.
+ * the target is a team's project, notes that look personal go to `me:` first (`keepPersonal`), those out of
+ * use stay out (`leaveBehind`), and research and web notes wait for a teammate's OK, as when a project moves
+ * into a team.
  * Returns how many records moved.
  */
 export function mergeProject(db: Db, from: string, into: string, by: string): number {
@@ -354,7 +524,11 @@ export function mergeProject(db: Db, from: string, into: string, by: string): nu
     throw new Refused('Together these projects hold too many records.');
   let moved = 0;
   transaction(db, () => {
-    if (!target.personal) keepPersonal(db, from, by);
+    let stayed = new Set<string>();
+    if (!target.personal) {
+      keepPersonal(db, from, by);
+      stayed = leaveBehind(db, from, by);
+    }
     const rows = db
       .prepare('SELECT rowid AS row, kind, uid, version FROM records WHERE project = ?')
       .all(from) as Row[];
@@ -364,9 +538,10 @@ export function mergeProject(db: Db, from: string, into: string, by: string): nu
     };
     for (const r of rows) {
       const there = getRecord(db, into, String(r.kind), String(r.uid));
-      // The same record in both (rare): the newer version stays.
+      // The same record in both (rare): the newer version stays. One that stayed behind takes nothing away there.
       if (there) {
-        if (Number(there.version) >= Number(r.version)) {
+        const behind = r.kind === 'note' && stayed.has(String(r.uid)) && !there.deleted;
+        if (behind || Number(there.version) >= Number(r.version)) {
           drop(Number(r.row));
           continue;
         }
@@ -398,6 +573,11 @@ export function mergeProject(db: Db, from: string, into: string, by: string): nu
           );
       }
     }
+    db.prepare(
+      `UPDATE OR REPLACE left_behind SET project = ?1 WHERE project = ?2 AND EXISTS (SELECT 1 FROM records r
+         WHERE r.project = ?1 AND r.kind = 'note' AND r.uid = left_behind.uid AND r.deleted = 1)`,
+    ).run(into, from);
+    db.prepare('DELETE FROM left_behind WHERE project = ?').run(from);
     db.prepare('UPDATE OR IGNORE note_topics SET project = ? WHERE project = ?').run(into, from);
     db.prepare('DELETE FROM note_topics WHERE project = ?').run(from);
     db.prepare('UPDATE projects SET merged_into = ? WHERE id = ?').run(into, from);
@@ -411,6 +591,7 @@ export function mergeProject(db: Db, from: string, into: string, by: string): nu
 }
 /** Delete everything one person wrote in a project (when an owner removes them with their notes). */
 export function deleteAuthored(db: Db, by: string, project: string, author: string) {
+  forgetLeftBehind(db, project, author);
   const rows = db
     .prepare('SELECT kind, uid FROM records WHERE project = ? AND author = ? AND deleted = 0')
     .all(project, author) as Row[];

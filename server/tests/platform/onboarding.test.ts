@@ -118,6 +118,13 @@ describe('a new person', () => {
       // 0.35: your MyPi's page and rules, where there is a `me`; threads, on every server.
       'agent-page',
       'threads',
+      // 0.35.7: notes that are out of use stay behind when a project goes to a team.
+      'left-behind',
+      // 0.35.8: `mypi cloud off` holds on all of a person's computers.
+      'switches',
+      // 0.36: a team's board. `files` comes on the day that the privacy page names.
+      'goals',
+      ...(server.ctx.filesFrom <= Date.now() ? ['files'] : []),
     ]);
   });
 

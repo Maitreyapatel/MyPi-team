@@ -3,12 +3,14 @@
 // What is kept only for a time. What GitHub left (0.33): delivery ids for 14 days, cards that
 // wait for their pull request for 30, the time of a repository's last reading for 24 hours. From
 // 0.34, a rule from a review that waits for its reviewer to link GitHub, for 7 days. From 0.35.1,
-// requests through Reach out, browsers whose sign-in is over, and invites that nobody can use.
+// requests through Reach out, browsers whose sign-in is over, and invites that nobody can use. From
+// 0.36, names of files that nobody touched for three days.
 // Each of GitHub's also goes as the server works (a delivery, a card, a reading). This sweep runs once an
 // hour from the server's start, with or without an App, so the times the privacy page names
 // hold on a quiet server too.
 import { forgetOldSignIns } from './auth.js';
 import { forgetOldContacts } from './contacts.js';
+import { forgetOldFiles } from './goal-files.js';
 import type { Ctx } from './ctx.js';
 import { cutLog, now, type Db } from './db.js';
 import { forgetOldWaiting } from './github-cards.js';
@@ -42,6 +44,7 @@ export function sweepGithub(ctx: Pick<Ctx, 'db' | 'githubApp' | 'days'>): () => 
       forgetOldContacts(ctx.db);
       forgetOldSignIns(ctx.db);
       forgetOldInvites(ctx.db);
+      forgetOldFiles(ctx.db);
       ctx.days.sweep();
       // Another program may have forgotten an installation (`mypi-cloud users delete`).
       dropForgottenTokens(ctx);

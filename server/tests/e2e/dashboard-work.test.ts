@@ -122,7 +122,7 @@ describe.skipIf(!ready)('Work on the dashboard: runs and sessions in one list', 
     await chrome.waitFor("location.pathname.startsWith('/app/computer/')", 30_000);
     link = await chrome.evaluate<string>("location.pathname.split('/')[3]");
     await chrome.waitFor("!!document.querySelector('main.main')");
-    await chrome.evaluate("location.hash = '#/sessions/new'");
+    await chrome.go('#/sessions/new');
     await chrome.waitFor(
       `!!document.querySelector('select option[value=${JSON.stringify(repo)}]')`,
     );
@@ -181,7 +181,7 @@ describe.skipIf(!ready)('Work on the dashboard: runs and sessions in one list', 
       ),
     ).toBe('Research runs');
     // A project chosen in the address (as the client's project page links it): both are in it.
-    await chrome.evaluate(`location.hash = ${JSON.stringify(`#/work?project=${robot}`)}`);
+    await chrome.go(`#/work?project=${robot}`);
     await chrome.waitFor(
       `document.querySelector('select[aria-label="Project"]')?.value === ${JSON.stringify(robot)}`,
     );

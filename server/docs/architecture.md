@@ -85,7 +85,12 @@ team with `personal = 1` is someone's private workspace: one person, no invites.
 | `thread-store.ts`         | Who sees a thread, how it is shown, counted and deleted                               |
 | `thread-pull.ts`          | The pull request a request ends in: its address, judged, and that it was merged       |
 | `thread-weeks.ts`         | A team's measure of its threads, and the rules by which a sum may be shown            |
+| `goals.ts`                | A team's board: every route, who may do what, and what a computer says of a check     |
+| `goal-store.ts`           | Goals as rows: who reads them, the cursor, leaving, deleting, a project's download    |
+| `goal-pulls.ts`           | Pull requests move cards: the goal of a branch, a new commit, a merge                 |
+| `goal-files.ts`           | The heads-up: who said yes to names of files, the names, and from which day           |
 | `restore-keep.ts`         | What a restore does not give back: ways in, deleted threads and requests              |
+| `switches.ts`             | `mypi cloud off` for all of a person's computers: the switches, and what they delete  |
 | `accounts.ts`             | Deleting an account at the terminal, and again after a restore                        |
 | `names.ts`                | What the names of people, teams and projects may hold                                 |
 | `people.ts`               | The dashboard's People: your teams' people, one teammate, your threads with them      |
@@ -634,6 +639,49 @@ What one person of a team asks another, through their MyPis, and the answers (0.
 - **`agent` records** (feature `agent-page`, MyPi Cloud only): ordinary records, kept by the
   protocol's `mergeOp` in the person's own `me:` project only.
 
+## The board
+
+Goals of a team's projects (0.36, features `goals` and `files`). What a goal holds, the column of its card and who may do
+what are pure functions of the protocol (`packages/protocol/src/goals.ts`, vendored), so both dashboards, the
+terminal and this server say the same.
+
+- **A column is kept nowhere.** `columnOf` reads it from the facts: an owner, a check that passed, a pull request.
+  Nobody moves a card, and no route does.
+- **A computer says one thing of a goal** (`PUT /v1/goals/:goal/told`): whether its one check passed, when, on which
+  branch and commit, the number, and what its run is at. Only the owner's sign-ins may. The dashboard has no such
+  route. A number is compared with what the goal asks for here.
+- **The newest result counts, whenever it arrives.** A computer says how long ago it was, so its clock does not matter. A
+  result that is older than the last one, or from before the goal was taken or opened again, is left out.
+- **The goal's own branch.** While its pull request is open, a result on another branch is about other work, unless a run
+  was started for the goal.
+- **Pull requests** (`followPull`): only of a repository that the goal's team counts, never from a fork, and none that was
+  over before the goal was taken. `pull.was` keeps the commits it held before: a check of one of them says nothing of
+  the newest. Of two on one branch the goal keeps the first until it is closed.
+- **Who reads a project reads its goals.** For everyone else a goal gives the same 404 as none, before a body is judged
+  (`goalOf`). Numbers of goals count per project, so they tell nobody of other projects.
+- **Hearing of changes:** `GET /v1/goals?since=&reads=` gives what changed after a cursor. `reads` is a print of the
+  caller's projects and the people in them. When it is another one, or another data epoch, they ask from the beginning. The
+  live event `goal` carries ids alone.
+- **Names of files** (`file_touches`): only with `file_yes` of that person for that project, only to others who said yes,
+  gone after 3 days or when the yes is taken back. MyPi Cloud takes none before `FILE_NAMES.from` in `legal.ts`. What
+  sounds like a secret is refused here too (`filePathProblem`).
+
+Step 18 of `STEPS` (additive; `SCHEMA_COMPAT` stays 2, so 0.35.9 runs on the data):
+
+| Table          | Holds                                                            | Goes                                                                    |
+| -------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `goals`        | A goal and its facts                                             | Its writer or an owner deletes it; with its project                     |
+| `goal_events`  | What happened to it, at most 100 lines                           | With the goal                                                           |
+| `goal_follows` | Who hears when it is done                                        | With the goal or the account, or when they leave the project            |
+| `goal_gone`    | Ids of deleted goals, so that a computer that was off drops them | With the project                                                        |
+| `goal_numbers` | The last number given in a project                               | With the project                                                        |
+| `file_yes`     | Who said yes to names of files, for one project                  | When they take it back, leave, or delete their account                  |
+| `file_touches` | A file's name, whose agent, when, and for which goal             | After 3 days (`forgetOldFiles`), with the yes, the project, the account |
+
+Leaving a project frees what somebody had there, and an account that is deleted too, by hand: its row in `users` stays. A
+restore takes no name of a file and gives no yes back that was taken back since. Goals' change numbers jump ahead, as
+threads' do.
+
 ## Team rules on the dashboard
 
 A convention in a team's project or handbook is a "team rule" on screen (0.34, STEP2 R6, R12);
@@ -750,6 +798,38 @@ Step 15 of `STEPS` (additive; `SCHEMA_COMPAT` stays 2, so 0.35.0 runs on the dat
 Who may sign up (`signup`) and who runs the server (`who_runs`) are rows of `meta`. A restore keeps the newest of
 both (`keepDoor`). `tests/platform/front-door-data.test.ts` upgrades data written by 0.35.0
 (`tests/fixtures/server-0.35.0.sqlite`) and counts every table.
+
+## Projects that are switched off
+
+`mypi cloud off` holds on all of a person's computers (0.35.8, feature `switches`, cloud mode only).
+
+- **The last word about a project:** a row in `switches` (schema step 17, additive; `SCHEMA_COMPAT` stays 2):
+  whose, a fingerprint of the project (`projectMark` in the protocol: the account's id and the key), off or
+  on, and when it was said. The newest word counts, whichever computer brings it (`newerWord`). The server
+  keeps neither the project's address nor its name. `GET /v1/me` lists the words, with this server's clock and
+  the name of its data (`epoch`); `POST /v1/switches` adds some. A word says how long ago it was said, and may
+  name the project by its id here: its key may be another by now than the one that computer knows.
+- **A word that only holds** was said of the project under another name (`hold`): nobody makes the project,
+  but one that is there stays.
+- **Off, it is gone from here** (`setSwitches`): the project of the private workspace, and what `me:` has of it,
+  the summaries and the kept notes with that `scope`. Those rows are deleted without a trace: a deleted
+  record would tell the person's computers "forgotten", and they keep what they have.
+- **Nothing goes unread:** the word says up to where that computer has read each project, and `me:` (`seen`, the
+  `cursors` of `GET /v1/pull`). When a record that would go is newer, or its project is not named, nothing is
+  done and the answer is 409 with the code `not-read`. The dashboard asks nobody.
+- **Nobody brings it back:** `POST /v1/projects` and `POST /v1/projects/:id/key` refuse it for the private
+  workspace (`refuseOff`, code `switched-off`), from an older MyPi too, and `mergeOp` refuses its notes and
+  summaries in `me:`. When a team of theirs has the project, it is the team's: its summaries and kept
+  notes go to `me:` as ever (`offInMe`).
+- **On again, several computers bring the same notes.** Each change of a note in a private workspace says how old
+  each of its parts is (`PushOp.ages`), and `records.times` keeps since when each is so (`parts.ts` in the
+  protocol). In a project that was off once, `mergeOp` takes of each part the newer one. A whole note from an older
+  MyPi has no ages: there it does not replace one that differs (`exists`). Everywhere else notes merge as before. A
+  computer that asks with `times=1` gets the times with `GET /v1/pull`.
+- **"Stop syncing" on the dashboard** turns the switch off for a private project.
+- **A restore** (`keepSwitches`) takes the newest switches and deletes again what the copy brought back. A
+  computer that finds its switch missing sends it again.
+- **At each start** (`clearOff`) goes what an older release, which knows no switches, let back in meanwhile.
 
 ## What is deleted is gone
 

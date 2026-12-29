@@ -67,6 +67,8 @@ export function cloudFrame(me: Me | null, views: LinkView[], here: string): Shel
     },
     // People open here too: one page for every computer, also one from before threads (0.35).
     people: app(to.people()),
+    // And so is the board (0.36). A goal that an agent proposed on that computer is on its own page of it.
+    board: app(to.board()),
     team: app(to.teams()),
     docs: '/docs',
   };
@@ -83,6 +85,9 @@ export function currentOf(route: Route): ShellCurrent {
         place: 'work',
         ...(route.kind && { work: route.kind === 'sessions' ? 'sessions' : 'runs' }),
       };
+    case 'board':
+    case 'goal':
+      return { place: 'work', work: 'board' };
     case 'memory':
     case 'memory-history':
     case 'memory-kept':
@@ -138,6 +143,7 @@ export function cloudModel({ me, views, projects, today, route, here }: CloudPar
   const room = Math.max(0, MOST - all.filter(kept).length);
   const recent = new Set(all.filter((p) => !kept(p)).slice(0, room));
   const shown = all.filter((p) => kept(p) || recent.has(p));
+  const inTeam = !!me?.teams.some((team) => !team.personal);
   return {
     brand: { label: serverName(me), href: at(to.home()) },
     places: {
@@ -145,6 +151,8 @@ export function cloudModel({ me, views, projects, today, route, here }: CloudPar
       // One list of runs and sessions; sessions are on computers, so only with one.
       work: {
         href: at(to.work()),
+        // A board is a team's (0.36): none for someone in no team.
+        ...(inTeam ? { board: at(to.board()) } : {}),
         runs: at(to.work({ kind: 'runs' })),
         ...(views.length ? { sessions: at(to.work({ kind: 'sessions' })) } : {}),
       },
@@ -156,7 +164,7 @@ export function cloudModel({ me, views, projects, today, route, here }: CloudPar
     footer: {
       ...(views.length ? { computers: shellComputers(views, here) } : {}),
       // The people of your teams and their MyPis (0.35): none for someone in no team.
-      ...(me?.teams.some((team) => !team.personal) || PEOPLE.includes(page)
+      ...(inTeam || PEOPLE.includes(page)
         ? { people: link('People', at(to.people()), PEOPLE.includes(page)) }
         : {}),
       team: link('Teams', at(to.teams()), page === 'teams' || page === 'team'),

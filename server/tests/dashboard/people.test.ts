@@ -188,6 +188,27 @@ describe('People in the rail', () => {
     expect(people(me({ personal: true }), { page: 'home' })).toBeUndefined();
   });
 
+  it('0.36: Board is under Work for the same people, and leads to the dashboard from a computer’s page', () => {
+    const work = (who: Me, route: Route, here?: string) => {
+      const model = cloudModel({
+        me: who,
+        views: [],
+        projects: null,
+        today: null,
+        route,
+        ...(here ? { here } : {}),
+      });
+      return [model.places.work.board, model.current];
+    };
+    const mine = me({ personal: true }, { personal: false });
+    expect(work(mine, { page: 'home' })).toEqual(['#/board', { place: 'today' }]);
+    for (const route of [{ page: 'board' }, { page: 'goal', goal: 'g_1' }] as const)
+      expect(work(mine, route)).toEqual(['#/board', { place: 'work', work: 'board' }]);
+    expect(work(me({ personal: true }), { page: 'home' })[0]).toBeUndefined();
+    expect(work(mine, { page: 'missing' }, 'L1')[0]).toBe('/app#/board');
+    expect(cloudFrame(mine, [], 'L1').board).toBe('/app#/board');
+  });
+
   it('leads to the dashboard from a computer’s page, as Team does', () => {
     const mine = me({ personal: false });
     expect(people(mine, { page: 'missing' }, 'L1')?.href).toBe('/app#/people');

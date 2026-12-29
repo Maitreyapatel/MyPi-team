@@ -344,7 +344,7 @@ describe('two people, their computers and this server', () => {
         ]);
         // The thread here: the same line as for the one whose draft he dropped, and a link.
         for (const thread of [id, other.id]) {
-          await chrome.evaluate(`location.hash = '#/threads/${thread}'`);
+          await chrome.go(`#/threads/${thread}`);
           await chrome.waitFor(main('Your MyPi may have a draft on '));
           expect(await chrome.evaluate(main(DRAFT))).toBe(false);
           await chrome.waitFor(

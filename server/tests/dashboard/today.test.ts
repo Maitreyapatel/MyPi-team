@@ -279,10 +279,11 @@ describe("0.29: a computer's addresses open where their pages are", () => {
   const merged = mergeToday(server, [computer('L1', ann)], { me: 'u_ann', computers: 1 });
   const at = (id: string) => merged.feed.needs.find((n) => n.id === id)?.href;
 
-  it("opens a team's run at its result here, or the team's runs, and the team's pages at Teams", () => {
+  it("opens a team's run at its result here, or the list of them, and the team's pages at Teams", () => {
     expect(at('comment:c_run')).toBe('#/p/p_1/research/u_ann%3At_fast');
-    expect(at('comment:c_gone')).toBe('#/work?who=team');
-    expect(at('comment:c_none')).toBe('#/work?who=team');
+    expect(at('comment:c_gone')).toBe('#/board/results');
+    // The team's runs were a side of Work until 0.36. A computer still names them so: the board has them.
+    expect(at('comment:c_none')).toBe('#/board');
     expect(at('handoff:h1')).toBe('#/teams');
   });
 
@@ -498,5 +499,55 @@ describe('0.35: threads with teammates, on the server and on computers', () => {
       'held:n1',
     ]);
     expect(all.from.get('answer:th_chen')).toBeNull();
+  });
+});
+
+describe('0.36: goals on a board', () => {
+  const goal = (id: string, extra: Partial<TodayItem> = {}) =>
+    item(id, { kind: 'goal', href: '#/board/g_1', project: { name: 'api' }, ...extra });
+  const take = { label: 'Take it', route: 'goals/act', body: { id: 'g_1', act: 'take' } };
+  const server = feed({
+    needs: [
+      goal('goal:offered:g_1', {
+        project: { name: 'api', scope: 'p_1' },
+        actions: [{ ...take, route: 'goals/g_1/act', body: { act: 'take' } }],
+      }),
+    ],
+  });
+  const proposal = goal('goal:proposal:g_9', {
+    href: '#/board',
+    words: 'Close the database',
+    actions: [{ label: 'No', route: 'goals/proposal', body: { id: 'g_9', put: false } }],
+  });
+  const laptop = feed({
+    // `quiet`: the server does not say so any more. What was done here did not reach the laptop yet.
+    needs: [goal('goal:offered:g_1', { actions: [take] }), goal('goal:quiet:g_2'), proposal],
+  });
+  const both = (cloud: TodayFeed) =>
+    mergeToday(cloud, [computer('L1', laptop), computer('L2', laptop)], {
+      me: 'u_ann',
+      computers: 2,
+    });
+
+  it('shows one once: the server’s, with what can be done there, and with no computer’s name', () => {
+    const { feed: merged, from } = both(server);
+    expect(merged.needs.filter((n) => n.id === 'goal:offered:g_1')).toEqual(server.needs);
+    expect(from.get('goal:offered:g_1')).toBeNull();
+  });
+
+  it('leaves out one that only a computer still lists', () => {
+    expect(both(server).feed.needs.some((n) => n.id === 'goal:quiet:g_2')).toBe(false);
+    expect(both(feed()).feed.needs.map((n) => n.id)).toEqual(['goal:proposal:g_9']);
+  });
+
+  it('has what an agent proposed, from the computer that has it, and opens that computer’s board', () => {
+    const { feed: merged, from } = both(server);
+    const shown = merged.needs.find((n) => n.id === proposal.id)!;
+    expect(shown).toMatchObject({
+      href: '/app/computer/L1#/board',
+      words: 'Close the database',
+      actions: proposal.actions,
+    });
+    expect(from.get(proposal.id)).toBe('L1');
   });
 });

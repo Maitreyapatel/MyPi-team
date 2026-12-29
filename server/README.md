@@ -1,6 +1,6 @@
 # The server's code
 
-This is the MyPi server, 0.35.5, as it runs MyPi Cloud and every team server. The folder is written for each
+This is the MyPi server, 0.36.0, as it runs MyPi Cloud and every team server. The folder is written for each
 release and checked against `lock.json`. So please report what you find in an issue, and do not change files here.
 
 ```sh

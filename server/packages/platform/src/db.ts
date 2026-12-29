@@ -470,6 +470,78 @@ const STEPS: ((db: Db) => void)[] = [
       CREATE INDEX records_author ON records(author, length(CAST(data AS BLOB)));
       CREATE INDEX tokens_user ON tokens(user);
       CREATE INDEX applied_at ON applied(at);`),
+  // 0.35.7: what stays out when a project goes to a team (additive: a new table).
+  //
+  // `left_behind`: the last state of a note that was out of use, so that it did not go along (`leaveBehind` in
+  // records.ts). Only its person's own computers get it, just before they hear that the note is gone from there. One that
+  // was asleep would go on using what they corrected or marked wrong on another. A row goes after 30 days, or with the
+  // project, or with the account (by hand in code: deleting one only renames its row in `users`).
+  (db) =>
+    db.exec(`CREATE TABLE left_behind(project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        uid TEXT NOT NULL, user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        version INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(project, uid));
+      CREATE INDEX left_behind_user ON left_behind(user);
+      CREATE INDEX left_behind_at ON left_behind(at);`),
+  // 0.35.8: `mypi cloud off` holds on all of a person's computers (additive: a new table and a new column).
+  //
+  // `switches`: one row for each project that somebody switched off (`off` is 1), or on again. `mark` is a
+  // fingerprint of their account's id and the project's key (`projectMark` in the protocol), so the address of what
+  // they did not want here is not kept. `at` is when they said so. While a switch is off, no such project is made
+  // in their private workspace (switches.ts). `floor` is the highest version that a record of the project had in their
+  // own project (`me:`). The rows go with the account, by hand in code: deleting one only renames its row in `users`.
+  //
+  // `records.times`: when each part of a note was changed last (`PartTimes` in the protocol), only in a private workspace.
+  // When a project comes back there, its person's computers bring what they have in any order, and of each part the newer
+  // one counts.
+  (db) =>
+    db.exec(`CREATE TABLE switches(user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mark TEXT NOT NULL, off INTEGER NOT NULL, at INTEGER NOT NULL, floor INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(user, mark));
+      ALTER TABLE records ADD COLUMN times TEXT;`),
+  // 0.36: a team's board (STEP4, additive: new tables).
+  //
+  // `goals`: one row for each goal of a team's project. `n` is its number in its team, which people call it by. `check_` is
+  // when it is done (`GoalCheck` in the protocol), `origin` where it came from. `run`, `branch`, `passed` and `failed` are
+  // what its owner's computer told: which run works on it, the branch, and whether this one check passed. Never what a
+  // command printed. `pull` is its pull request as GitHub told it: number, state, newest commit. `done` and `aside` say how
+  // it ended, and who set it aside. The column of its card is kept nowhere. `seq` grows with every change of any goal here.
+  // Not a cascade from `users`: deleting an account only renames that row, so its goals are freed by hand (goal-store.ts).
+  //
+  // `goal_events`: what happened to it, at most 100 lines. `goal_follows`: who wants to hear when it is done.
+  // `goal_gone`: ids of deleted goals, so that a computer that was off removes its copy. `goal_numbers`: the last number
+  // given in a project. No number is given twice, and none tells of a project somebody is not in.
+  //
+  // `file_yes`: who said yes to names of files going here, for one project. `file_touches`: the name of a file somebody's
+  // agent was about to change, when, and for which goal. Never its content. A name goes after three days, or at once when
+  // its person takes the yes back, and nobody without a yes there reads one.
+  (db) =>
+    db.exec(`CREATE TABLE goals(id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        n INTEGER NOT NULL, text TEXT NOT NULL, why TEXT, check_ TEXT NOT NULL, origin TEXT NOT NULL,
+        author TEXT NOT NULL, owner TEXT, offered TEXT, taken INTEGER, run TEXT, branch TEXT, passed TEXT,
+        failed TEXT, pull TEXT, done TEXT, aside TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL,
+        seq INTEGER NOT NULL);
+      CREATE INDEX goals_project ON goals(project, seq);
+      CREATE INDEX goals_author ON goals(author, created);
+      CREATE INDEX goals_owner ON goals(owner) WHERE owner IS NOT NULL;
+      CREATE INDEX goals_branch ON goals(branch) WHERE branch IS NOT NULL;
+      CREATE TABLE goal_events(id INTEGER PRIMARY KEY, goal TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+        at INTEGER NOT NULL, what TEXT NOT NULL, who TEXT, detail TEXT);
+      CREATE INDEX goal_events_goal ON goal_events(goal, id);
+      CREATE TABLE goal_follows(goal TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+        user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(goal, user));
+      CREATE INDEX goal_follows_user ON goal_follows(user);
+      CREATE TABLE goal_gone(id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        author TEXT NOT NULL, created INTEGER NOT NULL, seq INTEGER NOT NULL);
+      CREATE INDEX goal_gone_project ON goal_gone(project, seq);
+      CREATE INDEX goal_gone_author ON goal_gone(author, created);
+      CREATE TABLE goal_numbers(project TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, n INTEGER NOT NULL);
+      CREATE TABLE file_yes(project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, at INTEGER NOT NULL, PRIMARY KEY(project, user));
+      CREATE TABLE file_touches(project TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, path TEXT NOT NULL, at INTEGER NOT NULL,
+        goal TEXT, PRIMARY KEY(project, user, path));
+      CREATE INDEX file_touches_user ON file_touches(user);
+      CREATE INDEX file_touches_at ON file_touches(at);`),
 ];
 /** Steps that rebuild tables: foreign keys off before them, a foreign-key check inside. */
 const REBUILDS = new Set([1]);
@@ -604,7 +676,7 @@ export function holdLock(dir: string): { release(): void } | null {
 const JUMP = 1_000_000_000;
 /**
  * Put a copy back in place of the server's data. Only with no server running (the lock). The
- * current data is copied aside first. Record numbers and everyone's thread numbers jump far ahead,
+ * current data is copied aside first. Record numbers, everyone's thread numbers and those of goals jump far ahead,
  * so clients that saw higher numbers before still receive what comes next, and the epoch changes,
  * so clients from 0.16 on pull everything again and resend what the copy lacks. What was taken away
  * since the copy stays taken away (restore-keep.ts). When that cannot be read, the restore stands all the
@@ -647,8 +719,11 @@ export function restoreFrom(
       db.prepare('UPDATE sqlite_sequence SET seq = seq + ? WHERE name = ?').run(JUMP, 'audit');
       db.prepare('UPDATE thread_numbers SET seq = seq + ?').run(JUMP);
       setMeta(db, 'thread_base', (getMeta<number>(db, 'thread_base') ?? 0) + JUMP);
+      setMeta(db, 'goal_seq', (getMeta<number>(db, 'goal_seq') ?? 0) + JUMP);
       setMeta(db, 'epoch', epoch);
       setMeta(db, 'restored', { from: copy, at: Date.now() });
+      // Computers know more of those notes by now than the copy does (`lastState` in records.ts).
+      db.exec('DELETE FROM left_behind');
     });
     let gaveBack: string | null = null;
     try {

@@ -7,6 +7,7 @@ computer, beside Claude Code, Codex or Pi. This server is where the team comes t
 
 - **Team memory:** decisions, rules and lessons reach everyone's agents.
 - **Results of research runs:** what was tried, what was measured, and what failed.
+- **A board** with the team's goals. A card moves when its check passes, or when its pull request is merged.
 - **Ask a teammate's MyPi** for an answer or for work. Each person decides what theirs may do.
 - **Evidence on pull requests** and rules from reviews, once you connect GitHub.
 - **A web dashboard** for all of it.
@@ -22,7 +23,7 @@ computer, run `bin/mypi-team start`, and open the link it prints.
 **With Docker.** Caddy comes with it and gets the HTTPS certificate:
 
 ```sh
-base=https://raw.githubusercontent.com/Maitreyapatel/MyPi-team/v0.35.5
+base=https://raw.githubusercontent.com/Maitreyapatel/MyPi-team/v0.36.0
 curl -fsSLO $base/compose.yaml && curl -fsSL $base/.env.example -o .env
 # open .env and set your address and your team's name, then:
 docker compose up -d
@@ -32,10 +33,10 @@ docker compose logs mypi-team
 **Without Docker,** with Node 24.22 or newer. The server listens on port 8420, behind your own HTTPS proxy:
 
 ```sh
-base=https://github.com/Maitreyapatel/MyPi-team/releases/download/v0.35.5
-curl -fsSLO $base/mypi-team-0.35.5.tar.gz && curl -fsSLO $base/mypi-team-0.35.5.tar.gz.sha256
-sha256sum -c mypi-team-0.35.5.tar.gz.sha256 && tar -xzf mypi-team-0.35.5.tar.gz
-cd mypi-team-0.35.5
+base=https://github.com/Maitreyapatel/MyPi-team/releases/download/v0.36.0
+curl -fsSLO $base/mypi-team-0.36.0.tar.gz && curl -fsSLO $base/mypi-team-0.36.0.tar.gz.sha256
+sha256sum -c mypi-team-0.36.0.tar.gz.sha256 && tar -xzf mypi-team-0.36.0.tar.gz
+cd mypi-team-0.36.0
 bin/mypi-team start --name "Acme" --url https://mypi.example.com --trust-proxy
 ```
 

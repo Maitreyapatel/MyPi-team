@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // The dashboard's API: /app/api/*, for a signed-in browser (session cookie plus a CSRF header).
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { projectMark } from '@mypi/protocol';
 import { matchRoute } from './api.js';
 import {
   addComment,
@@ -72,6 +73,7 @@ import { answersTeammates, progressOf, recordProgress } from './progress.js';
 import { roomOf } from './room.js';
 import { needShare, working } from './share.js';
 import { SIGNUP_ROUTES } from './signup.js';
+import { setSwitches } from './switches.js';
 import {
   audit,
   memberProjects,
@@ -85,13 +87,16 @@ import {
 import { cookie, getMeta, readJson, sendJson } from './lib.js';
 import type { BackupState } from './main.js';
 import { projectInfo, MOVE_WHERE, MOVE_WHY, moveCommand } from './projects.js';
-import { forgetNameInRuns, forgetProject, tellName } from './records.js';
+import { forgetAccountGoals, yourFiles } from './goal-store.js';
+import { APP_GOAL_ROUTES } from './goals.js';
+import { forgetNameInRuns, forgetProject, leftBehindBy, tellName } from './records.js';
 import { OPEN_LINK, requireTeam, setTeamRole, teamDetail, teamInvite } from './team-routes.js';
 import {
   createTeam,
   deleteTeam,
   ensurePersonal,
   findTeam,
+  isPersonal,
   leaveTeam,
   teamOfProject,
   teamRole,
@@ -158,6 +163,8 @@ function deleteAccount(ctx: Ctx, user: Row) {
   transaction(ctx.db, () => {
     // Its threads go for both people, in every team (0.35).
     threads = forgetAccountThreads(ctx.db, id);
+    // What it had on a board is free again (0.36), and the names of files it sent go.
+    forgetAccountGoals(ctx.db, id);
     // Its name leaves the evidence its teams keep, while it is in them: on cards (0.33), and in
     // research results (0.34), which teammates' computers then get again.
     forgetNameInCards(ctx.db, id);
@@ -174,7 +181,7 @@ function deleteAccount(ctx: Ctx, user: Row) {
       } else leaveTeam(ctx.db, team.id, id, id);
     }
     ctx.db.prepare('DELETE FROM members WHERE user = ?').run(id);
-    for (const table of ['tokens', 'identities', 'applied'])
+    for (const table of ['tokens', 'identities', 'applied', 'left_behind', 'switches'])
       ctx.db.prepare(`DELETE FROM ${table} WHERE user = ?`).run(id);
     // GitHub connections (0.33): those of the teams that went are gone with them. Those of this
     // person's own GitHub accounts go from every team, so no login of theirs stays. Teams keep
@@ -561,6 +568,13 @@ export const APP_ROUTES: Route[] = [
       );
       if (remote === 'me:' || remote.startsWith('handbook:'))
         fail(409, 'This one stays: your own project and team handbooks are not deleted by hand.');
+      // Your private one: it is off from now on, or the next session on any of your computers would bring it
+      // back (0.35.8).
+      if (isPersonal(ctx.db, project)) {
+        const mark = projectMark(me(call), remote);
+        setSwitches(ctx, me(call), { words: [{ mark, off: true, ago: 0 }] });
+        return { ok: true };
+      }
       ctx.live.send(project, 'member');
       transaction(ctx.db, () => {
         audit(ctx.db, me(call), 'project.delete', { project });
@@ -715,10 +729,14 @@ export const APP_ROUTES: Route[] = [
         exported: new Date().toISOString(),
         workspaces: teamsOf(ctx.db, me(call)),
         projects: exportProjects(ctx.db, memberProjects(ctx.db, me(call))),
+        // Notes that stayed yours when their project went to a team (0.35.7): for your computers, for 30 days.
+        leftBehind: leftBehindBy(ctx.db, me(call)),
         // Your threads with teammates (0.35), and your MyPi's switch in each team. No team's
         // download has them.
         threads: exportThreads(ctx.db, me(call)),
         yourMyPi: yourSwitches(ctx.db, me(call)),
+        // Names of files that your computers sent for the heads-up (0.36). They go after three days.
+        files: yourFiles(ctx.db, me(call)),
         getStarted: progressOf(ctx, me(call)),
       });
       return undefined;
@@ -860,6 +878,8 @@ export const APP_ROUTES: Route[] = [
   ...APP_LINK_ROUTES,
   // Threads between two people of a team, through their MyPis, and the pages of people (0.35).
   ...APP_THREAD_ROUTES,
+  // A team's board (0.36).
+  ...APP_GOAL_ROUTES,
   ...PEOPLE_ROUTES,
   // A team's measure of them (0.35): sums nobody can find a person in.
   ...THREAD_WEEK_ROUTES,

@@ -9,7 +9,7 @@ import { shellComputers } from '../shell.js';
 import { useTodayState } from '../today/load.js';
 
 /** Your computers that are online, paired with this browser, and have the page (they offer `route`). */
-function useOpenable(route: string): { link: string; name: string }[] {
+export function useOpenable(route: string): { link: string; name: string }[] {
   const { views } = useTodayState();
   const [ours, setOurs] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {

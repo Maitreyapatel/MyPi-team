@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '@mypi/platform';
 import { SCHEMA_COMPAT, SCHEMA_VERSION } from '../../packages/platform/src/db.js';
+import { STEP_18 } from '../helpers/steps.js';
 import { tempDir } from '../helpers/tmp.js';
 
 // Schema step 15 (0.35.1) on data that 0.35.0 itself wrote: it only adds, so 0.35.0 still runs on it and
@@ -56,8 +57,7 @@ describe('data made by 0.35.0', () => {
     before.close();
     const db = openDb(data);
     try {
-      expect(SCHEMA_VERSION).toBe(15);
-      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 15 });
+      expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_VERSION });
       for (const [table, rows] of was) {
         const now = rowsOf(db, table);
         expect(now.length, table).toBe(rows.length);
@@ -87,15 +87,26 @@ describe('data made by 0.35.0', () => {
       const gone = [...was.keys()].filter((name) => !now.has(name));
       expect(gone).toEqual([]);
       const changed = [...was].filter(([name, sql]) => now.get(name) !== sql).map(([name]) => name);
-      // One table has a column more, which may be empty: 0.35.0 names the columns it writes.
-      expect(changed).toEqual(['table teams']);
+      // Two tables have a column more, which may be empty: 0.35.0 names the columns it writes.
+      expect(changed.sort()).toEqual(['table records', 'table teams']);
       expect(now.get('table teams')).toContain('people_max INTEGER');
-      expect([...now.keys()].filter((name) => !was.has(name)).sort()).toEqual([
-        'index applied_at',
-        'index records_author',
-        'index tokens_user',
-        'table contacts',
-      ]);
+      // Step 17 (0.35.8).
+      const records = now.get('table records')!;
+      expect(records.replace(' times TEXT,', '')).toBe(was.get('table records'));
+      expect([...now.keys()].filter((name) => !was.has(name)).sort()).toEqual(
+        [
+          'index applied_at',
+          'index left_behind_at',
+          'index left_behind_user',
+          'index records_author',
+          'index tokens_user',
+          'table contacts',
+          // Step 16 (0.35.7, what-a-team-gets.test.ts).
+          'table left_behind',
+          'table switches',
+          ...STEP_18,
+        ].sort(),
+      );
       // So the release before still runs on this data (AGENTS.md).
       expect(SCHEMA_COMPAT).toBe(2);
       expect(db.prepare("SELECT value FROM meta WHERE key = 'compat'").get()).toEqual({

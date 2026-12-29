@@ -13,6 +13,8 @@
 // - Dismissals live on each computer. Once a computer answered, the server's copies of team
 //   records (held, conflict, comment, hand-off) are left out: that computer's list is the one that
 //   knows what was dismissed. With no computer answering, the server's copies show, marked so.
+// - Goals on a board (0.36) are the server's: its copy always counts, and a computer's is left out, since it may not
+//   have heard yet of what was done here. Only a goal that an agent proposed is on that computer alone.
 // - Threads with teammates (0.35) are dismissed on the server, so its copies always count. A computer
 //   that lists the same thread wins, since it may have a draft. Of two computers, the one that has it.
 import type {
@@ -79,15 +81,18 @@ const LOCAL = new Set<TodayKind>([
 const TEAM = new Set<TodayKind>(['held', 'conflict', 'comment', 'handoff']);
 /**
  * A computer's `#/…` address, as its page in the cloud. A team's run opens its result here (the
- * server's copy of the item knows it), or else the team's runs; the team's pages open Teams.
+ * server's copy of the item knows it), or else the list of them; the team's pages open Teams.
  */
 function onComputer(link: string, href: string, here?: string) {
   if (!href.startsWith('#')) return href;
-  if (href.startsWith('#/team/run/')) return here ?? to.work({ who: 'team' });
-  if (href === '#/work?who=team') return to.work({ who: 'team' });
+  if (href.startsWith('#/team/run/')) return here ?? to.board('results');
+  // A computer before 0.36 names the team's runs so.
+  if (href === '#/work?who=team') return to.board();
   if (/^#\/team(\/|\?|$)/.test(href) || href.startsWith('#/memories/handbook')) return to.teams();
   return computerPage(link, href);
 }
+/** A goal on the board, as a computer says it: the server says it too. What an agent proposed there is no such goal. */
+const onBoard = ({ kind, id }: TodayItem) => kind === 'goal' && !id.startsWith('goal:proposal:');
 /** Whether a computer has a draft for the thread of this item: only then may it be dropped there. */
 const hasDraft = (item: TodayItem) => item.actions.some((a) => a.route === 'threads/drop');
 /** Say where an item is, after its project: "api · Laptop". */
@@ -171,7 +176,9 @@ export function mergeToday(
     const where = several ? c.name : null;
     if (c.today) {
       for (const item of c.today.needs) own.add(item.id);
-      const mine = c.today.needs.filter((item) => (drafts.get(item.id) ?? c.link) === c.link);
+      const mine = c.today.needs.filter(
+        (item) => !onBoard(item) && (drafts.get(item.id) ?? c.link) === c.link,
+      );
       const needs = mine.map((item) => {
         mark(projects.needs, item.project, false);
         // `review:teamwide:<team>:<text>` keeps its whole rest; an id without its kind, all of it.
@@ -220,7 +227,7 @@ export function mergeToday(
   for (const item of server) if (!from.has(item.id)) from.set(item.id, null);
   const needs = mergeNeeds(
     ...lists.map((list) => list.needs),
-    server.map((item) => placed(item, fromServer)),
+    server.map((item) => (onBoard(item) ? item : placed(item, fromServer))),
   );
   // Runs at work: a computer's own entry wins over the server's card for the same run.
   const seen = new Set<string>();

@@ -306,13 +306,14 @@ describe('where you left off, and your sessions', () => {
         i,
       );
     db.exec('COMMIT');
-    const started = performance.now();
+    const before = process.threadCpuUsage();
     const view = memoryOverview(server.ctx, ann.id, (project, limit) =>
       newestNotes(db, project, ann.id, limit),
     );
-    const took = performance.now() - started;
+    // What it costs, not how long it takes: beside other tests it waits for a processor.
+    const { user, system } = process.threadCpuUsage(before);
     expect(view.leftOff.length).toBeGreaterThan(0);
-    expect(took).toBeLessThan(500);
+    expect((user + system) / 1000).toBeLessThan(500);
   }, 60_000);
 });
 

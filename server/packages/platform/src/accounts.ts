@@ -12,6 +12,7 @@ import {
 } from './github-installations.js';
 import { forgetNameInRuns, forgetProject, tellName } from './records.js';
 import { deleteTeam } from './teams.js';
+import { forgetAccountGoals } from './goal-store.js';
 import { forgetAccountThreads } from './thread-store.js';
 
 /**
@@ -26,6 +27,8 @@ export function forgetAccount(db: Db, id: string) {
   forgetNameInRuns(db, id);
   // Its threads go for both people, in every team (0.35). Each computer hears at its next sync.
   forgetAccountThreads(db, id);
+  // What it had on a board is free again (0.36), and the names of files it sent go.
+  forgetAccountGoals(db, id);
   for (const team of db
     .prepare('SELECT id FROM teams WHERE created_by = ? AND personal = 1')
     .all(id) as Row[]) {
@@ -40,7 +43,15 @@ export function forgetAccount(db: Db, id: string) {
     "UPDATE users SET name = 'Former member', email = ?, password = NULL, disabled = 1 WHERE id = ?",
   ).run(`deleted-${id}`, id);
   tellName(db, id);
-  for (const table of ['tokens', 'members', 'team_members', 'identities', 'applied'])
+  for (const table of [
+    'tokens',
+    'members',
+    'team_members',
+    'identities',
+    'applied',
+    'left_behind',
+    'switches',
+  ])
     db.prepare(`DELETE FROM ${table} WHERE user = ?`).run(id);
   // GitHub connections (0.33): their private workspace's went with it, and those of their
   // own GitHub accounts go from every team. A team keeps the others, no longer naming this

@@ -171,9 +171,23 @@ describe('dashboard routes', () => {
       state: 'needs you',
       project: 'p_1',
     });
-    expect(parseRoute('#/work?who=team')).toEqual({ page: 'work', who: 'team' });
-    expect(to.work({ who: 'team', kind: 'runs' })).toBe('#/work?kind=runs&who=team');
     expect(to.projectWork('p_1', { kind: 'sessions' })).toBe('#/p/p_1/work?kind=sessions');
+  });
+
+  it("0.36: the board, a goal on it, and what is not on it; Work's Team side leads to the board", () => {
+    expect(parseRoute('#/board')).toEqual({ page: 'board' });
+    expect(parseRoute('#/board/older')).toEqual({ page: 'board', show: 'older' });
+    expect(parseRoute('#/board/results')).toEqual({ page: 'board', show: 'results' });
+    expect(parseRoute('#/board/g_0-Zz')).toEqual({ page: 'goal', goal: 'g_0-Zz' });
+    expect(parseRoute('#/board/g_1/more')).toEqual({ page: 'missing' });
+    for (const old of ['#/work?who=team', '#/work?kind=runs&who=team&state=done']) {
+      expect(parseRoute(old), old).toEqual({ page: 'board' });
+      expect(movedTo(old), old).toBe('#/board');
+    }
+    for (const own of ['#/work', '#/work?kind=runs', '#/work?who=me', '#/board', '#/board/g_1'])
+      expect(movedTo(own), own).toBeNull();
+    // Only the list of everything had that side.
+    expect(movedTo('#/p/p_1/work?who=team')).toBeNull();
   });
 
   it('opens every address from before 0.29 where its content is now, and says where', () => {
@@ -252,7 +266,11 @@ describe('dashboard routes', () => {
       project({ id: 'odd id/with?marks' }),
       { page: 'work' },
       { page: 'work', kind: 'sessions', agent: 'codex', state: 'stopped', project: 'git:ab/c' },
-      { page: 'work', who: 'team', state: 'running' },
+      { page: 'work', state: 'running' },
+      { page: 'board' },
+      { page: 'board', show: 'older' },
+      { page: 'board', show: 'results' },
+      { page: 'goal', goal: 'g_a/b' },
       { page: 'team', team: 'harbour-crew', tab: 'projects' },
       { page: 'search', q: 'a b?c=d' },
       { page: 'account', tab: 'profile' },

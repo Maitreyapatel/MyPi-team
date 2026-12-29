@@ -55,7 +55,9 @@ export async function act(today: TodayState, item: TodayItem, action: TodayActio
           : undefined,
       );
     } else {
-      await api.post(action.route, action.body);
+      // A goal is followed, or not any more, by a PUT, as its page does it (0.36).
+      const send = /^goals\/[^/]+\/follow$/.test(action.route) ? api.put : api.post;
+      await send(action.route, action.body);
       toast(action.done ?? 'Done.');
     }
     void today.reload();

@@ -95,8 +95,10 @@ describe.skipIf(!ready)('the front door, from the Operator page', () => {
     await chrome.waitFor(`${open} && !${open}.disabled`);
     await chrome.evaluate(`${open}.click()`);
     await press('Who may sign up', 'Save');
-    await chrome.waitFor("document.body.innerText.includes('Saved.')");
-    expect(await front()).toContain('MyPi gets your name and email address from GitHub');
+    // The page said "Saved." for the name too, so that word says nothing here.
+    await expect
+      .poll(front, { timeout: 15_000 })
+      .toContain('MyPi gets your name and email address from GitHub');
     expect(await fetch(`${server.base}/privacy`).then((res) => res.text())).toContain(
       'Acme Hosting runs MyPi Cloud.',
     );

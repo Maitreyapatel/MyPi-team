@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUser, joinTeam, openDb, serverCli, startServer } from '@mypi/platform';
 import { ORG } from '../../packages/platform/src/db.js';
@@ -12,6 +11,7 @@ import { todayFeed } from '../../packages/platform/src/today.js';
 import { cloudServer, freePort, signUp } from '../helpers/cloud.js';
 import { postForm } from '../helpers/team.js';
 import { tempDir } from '../helpers/tmp.js';
+import { SERVER_PROGRAM } from '../helpers/server-program.js';
 
 // A server of one's own is free for up to ten people of an organization (LICENSE). Past that its owners
 // read whom to ask. It is a line, never a lock, and the server tells no one.
@@ -146,15 +146,12 @@ describe('more than ten people on a server of one’s own', () => {
 });
 
 describe('start --people', () => {
-  const bin = fileURLToPath(new URL('../../apps/cloud/src/bin.ts', import.meta.url));
   /** The program as a person starts it, until it runs or gives up. */
   function run(...args: string[]) {
     return new Promise<string>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        ['--conditions=development', '--import', 'tsx', bin, 'start', ...args],
-        { env: { ...process.env, MYPI_SERVER_PROGRAM: 'mypi-team' } },
-      );
+      const child = spawn(process.execPath, [...SERVER_PROGRAM, 'start', ...args], {
+        env: { ...process.env, MYPI_SERVER_PROGRAM: 'mypi-team' },
+      });
       let out = '';
       const add = (text: Buffer) => {
         out += String(text);

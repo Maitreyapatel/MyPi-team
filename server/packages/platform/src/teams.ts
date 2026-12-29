@@ -23,6 +23,7 @@ import {
   plainKey,
 } from './github-installations.js';
 import { cutName, isPlainName } from './names.js';
+import { leaveGoals } from './goal-store.js';
 import { forgetTeamThreads, leaveThreads, type Told } from './thread-store.js';
 
 export type TeamRole = 'owner' | 'admin' | 'member';
@@ -323,7 +324,9 @@ export function leaveTeam(db: Db, team: string, user: string, by: string): Told 
           project,
         ) < 2;
       db.prepare('DELETE FROM members WHERE project = ? AND user = ?').run(project, user);
+      db.prepare('DELETE FROM left_behind WHERE project = ? AND user = ?').run(project, user);
       forgetWaitingOf(db, project, user);
+      leaveGoals(db, project, user);
       if (sole)
         db.prepare(
           `INSERT INTO members(project, user, role, joined, via) VALUES (?, ?, 'owner', ?, 'team')

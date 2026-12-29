@@ -10,6 +10,7 @@
 // goes at the next start (`forgetRestored` in accounts.ts).
 import type { Db, Row } from './db.js';
 import { SIGNUP, transaction, WHO_RUNS } from './lib.js';
+import { keepSwitches } from './switches.js';
 
 /**
  * Where the copy (`main`) and the data it replaces (`aside`) part: the last line their activity logs have
@@ -210,6 +211,18 @@ function keepThreads(db: Db) {
           SELECT s.team, s.week, s.weeks, s.shown FROM aside.thread_shown s
           JOIN main.teams t ON t.id = s.team;`);
 }
+/**
+ * A team's board (0.36). A goal that was deleted since stays deleted. Names of files go: they are three days old at most,
+ * and each computer sends its own again. A yes to them that was taken back since stays taken back.
+ */
+function keepGoals(db: Db) {
+  db.exec(`INSERT OR IGNORE INTO main.goal_gone(id, project, author, created, seq)
+      SELECT g.id, g.project, g.author, g.created, g.seq FROM aside.goal_gone g
+      JOIN main.projects p ON p.id = g.project;
+    DELETE FROM main.goals WHERE id IN (SELECT id FROM aside.goal_gone);
+    DELETE FROM main.file_touches;
+    DELETE FROM main.file_yes WHERE (project, user) NOT IN (SELECT project, user FROM aside.file_yes);`);
+}
 /** Keep away what was taken away since the copy in `db` was made. `aside`: a copy of what it replaces. */
 export function keepTaken(db: Db, aside: string) {
   db.exec(`ATTACH DATABASE '${aside.replace(/'/g, "''")}' AS aside`);
@@ -219,10 +232,13 @@ export function keepTaken(db: Db, aside: string) {
     transaction(db, () => {
       // Asked once, before any of these adds a line to the log: by its lines the two are told apart.
       const parting = partingOf(db);
-      // Data from before workspaces (0.13), threads (0.35) or Reach out (0.35.1) has none of this.
+      // Data from before workspaces (0.13), threads (0.35), Reach out (0.35.1), switches (0.35.8) or the board (0.36)
+      // has none of this.
       if (parting && has('team_members')) keepWaysIn(db, parting);
       if (parting && has('contacts')) keepDoor(db, parting);
       if (has('thread_gone')) keepThreads(db);
+      if (has('switches')) keepSwitches(db);
+      if (has('goal_gone')) keepGoals(db);
     });
   } finally {
     db.exec('DETACH DATABASE aside');

@@ -63,6 +63,8 @@ const SETS = [
   { from: 'docs/user', to: 'mypi-client/docs/user' },
   // The colour check (`pnpm check:colours`): the dashboard's own CSS uses only the client's tokens.
   { from: 'scripts/check-colours.mjs', to: 'mypi-client/scripts/check-colours.mjs' },
+  // What `pnpm check` is made of: steps beside each other, and the note that this exact code passed.
+  { from: 'scripts/checks.mjs', to: 'mypi-client/scripts/checks.mjs' },
 ];
 /** Every file under a path, in a stable order (a file is a list of one). */
 export function walk(path) {

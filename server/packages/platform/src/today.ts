@@ -4,14 +4,15 @@
 // what runs, and what ended since their last visit. The dashboard merges this with each online
 // computer's own `today` and shows an item once, by its id. Team records keep the client's ids
 // (`held:<uid>`, `conflict:<uid>`, `comment:<uid>`, `handoff:<uid>`), and so do threads (`ask:<thread>`,
-// `answer:<thread>`), so the server's copy and a computer's are one item. A run's questions,
-// approvals and notes to review live on the computers.
-import { RUN_KINDS } from '@mypi/protocol';
+// `answer:<thread>`) and the goals of a board (`goal:<what>:<goal>`), so the server's copy and a computer's
+// are one item. A run's questions, approvals and notes to review live on the computers.
+import { goalNeeds, RUN_KINDS } from '@mypi/protocol';
 import { contactsWaiting } from './contacts.js';
 import type { Ctx } from './ctx.js';
 import { memberProjects, now, ORG, userById, type Db, type Row } from './db.js';
 import { ASK, pastFree } from './free-people.js';
 import { recordJudge } from './given-out.js';
+import { boardOf } from './goals.js';
 import { megabytes, roomOf } from './room.js';
 import { lastAnswer, openThreads, type ThreadHead } from './thread-store.js';
 
@@ -39,7 +40,10 @@ export type TodayKind =
   | 'answer'
   // 0.35: a rule that opens more came from another of the person's computers. It is only for the pages at
   // that computer (`here`): no server makes one, and a paired browser gets none.
-  | 'opened';
+  | 'opened'
+  // 0.36: a goal that is offered to the person, that they are to look at, that is quiet, or that is done. A computer also
+  // says so of one that an agent proposed there: no server knows of it.
+  | 'goal';
 /** A project as Today names it. On the server, `scope` is the project's id here. */
 export interface TodayProject {
   name: string;
@@ -69,6 +73,8 @@ export interface TodayItem {
   atComputer?: string;
   /** 0.35: only for the pages at the computer itself. Never from a server. */
   here?: boolean;
+  /** 0.36: words to change before they go, of a goal that an agent proposed on a computer. Never from a server. */
+  words?: string;
 }
 /** A run as Today draws it (the client's `HomeRun`), from a live card or a synced result. */
 export interface HomeRun {
@@ -244,6 +250,28 @@ function threadItems(db: Db, me: string): TodayItem[] {
       };
     });
 }
+/** A team's board (0.36, STEP4): the goals that need the person. What they say is the protocol's, as on a computer. */
+function goalItems(ctx: Ctx, me: string): TodayItem[] {
+  const board = boardOf(ctx, me);
+  const names = new Map(board.places.map(({ id, name }) => [id, name]));
+  return goalNeeds(board).map(
+    ({ id, title, detail, at, goal, acts }): TodayItem => ({
+      id,
+      kind: 'goal',
+      project: { name: names.get(goal.project) ?? 'A project', scope: goal.project },
+      title,
+      detail,
+      at,
+      href: `#/board/${seg(goal.id)}`,
+      actions: acts.map(({ act, saw, ...action }) => ({
+        ...action,
+        ...(act === 'seen'
+          ? { route: `goals/${seg(goal.id)}/follow`, body: { on: false } }
+          : { route: `goals/${seg(goal.id)}/act`, body: { act, ...(saw ? { saw } : {}) } }),
+      })),
+    }),
+  );
+}
 /**
  * Requests through Reach out that wait for an answer (0.35.1), as one item, for an operator. It says how
  * many, and nothing of what is in them: the Operator page has that. Its kind is one the client
@@ -324,6 +352,7 @@ export function todayFeed(ctx: Ctx, me: string, lastVisit: number): CloudToday {
     ...peopleItem(ctx, me),
     ...roomItem(ctx, me),
     ...threadItems(ctx.db, me),
+    ...goalItems(ctx, me),
   ];
   if (!projects.length)
     return {

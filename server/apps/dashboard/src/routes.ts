@@ -80,6 +80,12 @@ export type Route =
   | { page: 'search'; q: string }
   | { page: 'account'; tab: AccountTab }
   | { page: 'operator' }
+  /**
+   * The board of your teams (0.36), or what is not on it: goals set aside and done ones, and the runs that Work's Team
+   * side had until then.
+   */
+  | { page: 'board'; show?: 'older' | 'results' }
+  | { page: 'goal'; goal: string }
   /** Work (0.29): the runs of every project and the sessions of every computer, filtered. */
   | ({ page: 'work' } & WorkChoice)
   /**
@@ -116,7 +122,6 @@ function workChoice(query: URLSearchParams, project: boolean): WorkChoice {
     ...(agent && { agent }),
     ...(state && { state }),
     ...(where && { project: where }),
-    ...(project && query.get('who') === 'team' && { who: 'team' as const }),
   };
 }
 
@@ -206,6 +211,13 @@ export function parseRoute(hash: string): Route {
   if (first === 'threads' && parts.length <= 2)
     return second ? { page: 'thread', thread: second } : { page: 'people' };
   if (first === 'you' && second === 'agent' && parts.length <= 3) return { page: 'your-mypi' };
+  // The board (0.36), at the client's addresses. A goal's id begins with `g_`, so it is neither of the two words.
+  if (first === 'board' && parts.length <= 2) {
+    if (!second) return { page: 'board' };
+    return second === 'older' || second === 'results'
+      ? { page: 'board', show: second }
+      : { page: 'goal', goal: second };
+  }
   if (first === 'research' && second && parts.length === 2)
     return { page: 'research', ref: second };
   if (first === 'account' && parts.length <= 2) {
@@ -217,21 +229,27 @@ export function parseRoute(hash: string): Route {
   if (first === 'teams') return { page: 'teams' };
   if (first === 'search') return { page: 'search', q: (query.get('q') ?? '').trim() };
   if (first === 'operator') return { page: 'operator' };
-  if (first === 'work') return { page: 'work', ...workChoice(query, true) };
+  // Until 0.36 the runs of your teams were a side of Work: the board has them.
+  if (first === 'work')
+    return query.get('who') === 'team'
+      ? { page: 'board' }
+      : { page: 'work', ...workChoice(query, true) };
   // Until 0.29 the sessions had a list of their own: Work has them.
   if (first === 'sessions') return { page: 'work', kind: 'sessions' };
   return MISSING;
 }
 /**
- * Where an address from before 0.29 leads now, for the address bar; null for one that did not
- * move. A project's old tabs, the Sessions list, and the client's `#/p`.
+ * Where an older address leads now, for the address bar; null for one that did not move. A project's
+ * old tabs, the Sessions list and the client's `#/p` (0.29), and Work's Team side (0.36).
  */
 export function movedTo(hash: string): string | null {
-  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/\/+$/, '');
+  const [address = '', search] = hash.replace(/^#/, '').split('?');
+  const path = address.replace(/\/+$/, '');
   const old =
     /^\/p\/[^/]+\/(notes|sessions|research|people)$/.test(path) ||
     path === '/sessions' ||
-    path === '/p';
+    path === '/p' ||
+    (path === '/work' && new URLSearchParams(search).get('who') === 'team');
   return old ? href(parseRoute(hash)) : null;
 }
 
@@ -250,7 +268,6 @@ const workQuery = (path: string, choice: WorkChoice) =>
     agent: choice.agent,
     state: choice.state,
     project: choice.project,
-    who: choice.who,
   });
 
 /** A computer's own page (another document), at one of its places: `computerPage(id, '#/…')`. */
@@ -295,7 +312,7 @@ export const to = {
   /** A project's Knowledge with what its runs tried (0.30), at the client's address for it. */
   tried: (id: string) => `#/p/${seg(id)}/knowledge?show=tried`,
   /** A project's Work tab, with its filters. */
-  projectWork: (id: string, { project: _project, who: _who, ...choice }: WorkChoice = {}) =>
+  projectWork: (id: string, { project: _project, ...choice }: WorkChoice = {}) =>
     workQuery(`#/p/${seg(id)}/work`, choice),
   /** A project's Overview with every change, not only the latest. */
   activity: (id: string) => `#/p/${seg(id)}/activity`,
@@ -308,6 +325,9 @@ export const to = {
   projects: () => '#/projects',
   /** Work: runs and sessions, with the client's filters. */
   work: (choice: WorkChoice = {}) => workQuery('#/work', choice),
+  /** The board of your teams (0.36), what is not on it, and one goal. */
+  board: (show?: 'older' | 'results') => `#/board${show ? `/${show}` : ''}`,
+  goal: (id: string) => `#/board/${seg(id)}`,
   teams: () => '#/teams',
   team: (team: string, tab: TeamTab = 'projects') =>
     tab === 'projects' ? `#/t/${seg(team)}` : `#/t/${seg(team)}/${tab}`,
@@ -346,6 +366,10 @@ export function href(route: Route): string {
       const { page: _page, ...choice } = route;
       return to.work(choice);
     }
+    case 'board':
+      return to.board(route.show);
+    case 'goal':
+      return to.goal(route.goal);
     case 'memory':
       return to.memory();
     case 'memory-history':

@@ -8,6 +8,7 @@ import { createInvite, joinTeam, serverCli, startServer } from '@mypi/platform';
 import { restoreFrom } from '../../packages/platform/src/db.js';
 import { snapshot } from '../../packages/platform/src/lib.js';
 import { cloudServer, freePort, type Cloud } from '../helpers/cloud.js';
+import { later } from '../helpers/later.js';
 import { acme, Computer, newPerson, signInOf, type Acme } from '../helpers/threads.js';
 import { postForm } from '../helpers/team.js';
 import { tempDir } from '../helpers/tmp.js';
@@ -291,12 +292,15 @@ describe('a restore takes nobody and nothing else', () => {
 
   it('puts the right copy back after a wrong, older one, with everyone who is new in it', async () => {
     const old = await copyNow();
+    await later();
     const gus = a.gus;
     // Between the two copies: Eve joins the team, and Ann signs in at another computer.
     joinTeam(server.ctx.db, a.team, a.eve.who.id);
     const desk = a.ann.second('desk');
     await desk.v1('GET', 'me');
+    await later();
     const right = await copyNow();
+    await later();
     await restore(old);
     expect(await reaches(desk)).toBe(401);
     // What is taken away while the wrong one ran stays so.

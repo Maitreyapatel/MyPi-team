@@ -60,6 +60,8 @@ export interface Ctx {
   days: DayCounts;
   /** How long the server worked for each person in the minute under way (share.ts). */
   work: Work;
+  /** From when on names of files may come here (goal-files.ts). */
+  filesFrom: number;
   /** Bytes still free where the data is (room.ts). */
   free: () => number;
 }

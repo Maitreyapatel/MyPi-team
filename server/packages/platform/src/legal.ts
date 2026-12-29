@@ -73,7 +73,7 @@ const whoCard = ({ name, write }: About) =>
  * The day either page last changed in what it says. For a change that matters to people, write it at the
  * top of the page 14 days before it holds: both pages promise that.
  */
-export const CHANGED = '27 December 2026';
+export const CHANGED = '28 December 2026';
 const whoRunsIt = ({ name }: About) => (name ? esc(name) : 'The people who run this server');
 const writeTo = ({ write }: About) =>
   write
@@ -116,7 +116,7 @@ const howLong = () =>
   card('How long', [
     'As long as you have an account. What you delete is gone from this server at once.',
     `Copies keep it a little longer: daily ones for ${COPY_DAYS.daily} days, one from before an update or a restore for ${COPY_DAYS.before}.`,
-    'What you shared with a team stays with the team when you leave, shown as “Former member”.',
+    'What you shared with a team, and goals you wrote on its board, stay with the team when you leave, shown as “Former member”.',
     'The activity log stays: what was done, by which account, and when. The names of deleted people, teams and projects leave it.',
     'The other parts of this page say when each thing goes.',
   ]);
@@ -139,6 +139,19 @@ const whenItChanges = () =>
   card('When this page changes', [
     'The date at its top changes.',
     'For a change that matters to you, this page says so at its top 14 days before.',
+  ]);
+
+/**
+ * MyPi Cloud takes names of files (0.36, the board's heads-up) `from` this day, and none before. The page has `said` so since
+ * 0.35.9, at least 14 days before, as it promises.
+ */
+export const FILE_NAMES = { said: '28 December 2026', from: '13 January 2027' };
+const comingSoon = () =>
+  card(`New from ${FILE_NAMES.from}: a heads-up when two people change the same file`, [
+    'For that, MyPi will send the names of files that your agent is about to change in a team’s project, and when. Never what is in them.',
+    'It does so only after you say yes, once for each project. You can take that back at any time.',
+    'Only the people of that project see the names, and the people who run this server can read them.',
+    'A name is deleted after 3 days without a change.',
   ]);
 
 /** On MyPi Cloud (0.35.1): what an account begins with, and what someone writes through Reach out. */
@@ -170,6 +183,7 @@ const ownInShort = () =>
 export const privacy = (about: About) =>
   (about.cloud
     ? `<h1>Privacy</h1><p class="muted">Last changed ${CHANGED}.</p>` +
+      comingSoon() +
       inShort(about) +
       yourRights(about) +
       whyItIsKept() +
@@ -184,7 +198,22 @@ export const privacy = (about: About) =>
     : '<p>The projects you share with the team sync here. Other projects stay on your computer.</p>') +
   said(about, [
     'The name of each project, and how it is known: its git address, or an id when it has none.',
+    {
+      cloud:
+        'For a project you switch off: a fingerprint of it, so that all your computers know. Never its name or its address.',
+      own: null,
+    },
     'Project notes: short facts, decisions, lessons and commands your coding agent learned about a project.',
+    {
+      cloud:
+        'With each note in your private workspace: when its words, its type, its state and its paths were last changed. So your computers agree on what is newest.',
+      own: null,
+    },
+    {
+      cloud:
+        'Notes you corrected or marked wrong do not go along when their project goes to a team. What they said is kept for 30 days, for your own computers alone.',
+      own: null,
+    },
     {
       cloud:
         'Notes about you: your preferences and how you like to work. They stay in your private workspace and never go to a team. Your MyPi can use one to answer a teammate only when you send that answer, or where you allowed it.',
@@ -207,6 +236,12 @@ export const privacy = (about: About) =>
       cloud:
         'Threads with teammates through your MyPis, and your MyPi’s page and rules. Their own part below says more.',
       own: 'Threads with teammates through your MyPis. Their own part below says more.',
+    },
+    'Goals on a team’s board: the sentence, when it is done, who wrote it, who has it, and what happened to it.',
+    'Of a goal you took: its run, its branch, and whether its one check passed, when, on which commit, and the number. Never what a command printed.',
+    {
+      cloud: `From ${FILE_NAMES.from}, for projects where you say yes: names of files your agent is about to change, and when. Each goes after 3 days. When you take your yes back, they are deleted here at once, and on a teammate’s computer when it next connects.`,
+      own: 'For projects where you say yes: names of files your agent is about to change, and when. Never their content. Each goes after 3 days. When you take your yes back, they are deleted here at once, and on a teammate’s computer when it next connects.',
     },
     'Topics: the names your computers give groups of notes. Only you see them.',
     {
@@ -439,7 +474,7 @@ export const privacy = (about: About) =>
     },
     {
       cloud:
-        'Turn sync off for one private project: <code>mypi cloud off</code>. Its copy here is deleted.',
+        'Turn sync off for one private project, on all your computers: <code>mypi cloud off</code>. Its copy here is deleted, with its session summaries and the notes you kept to yourself.',
       own: null,
     },
     'Your computer sends evidence to post only for a project where you said yes. You change that answer only at that computer.',

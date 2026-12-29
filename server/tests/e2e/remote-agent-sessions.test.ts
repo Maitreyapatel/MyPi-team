@@ -74,7 +74,7 @@ describe.skipIf(!ready)('a Claude Code session from a paired browser', () => {
     expect(await mypi(env, repo, 'remote', 'pair', code)).toContain('Paired:');
     await phone.waitFor("location.pathname.startsWith('/app/computer/')");
     link = await phone.evaluate<string>("location.pathname.split('/')[3]");
-    await phone.evaluate("location.hash = '#/sessions/new'");
+    await phone.go('#/sessions/new');
     // The agent is picked first; a computer with only Pi would show no choice.
     await phone.waitFor("!!document.querySelector('input[name=agent][value=claude-code]')", 30_000);
     await phone.evaluate("document.querySelector('input[name=agent][value=claude-code]').click()");

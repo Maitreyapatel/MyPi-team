@@ -3,10 +3,10 @@
 import { spawn } from 'node:child_process';
 import { connect } from 'node:net';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cloudServer, freePort, type Cloud } from '../helpers/cloud.js';
 import { tempDir } from '../helpers/tmp.js';
+import { SERVER_PROGRAM } from '../helpers/server-program.js';
 
 // What programs send and no browser does. A review before the source became public found that `GET //` stopped
 // the whole server: its address was read before anything caught a failure (0.35.3).
@@ -83,10 +83,9 @@ describe('a request no browser makes', () => {
 describe('the program', () => {
   it('still runs after every one of them', async () => {
     const port = await freePort();
-    const bin = fileURLToPath(new URL('../../apps/cloud/src/bin.ts', import.meta.url));
     const base = `http://127.0.0.1:${port}`;
     const child = spawn(process.execPath, [
-      ...['--conditions=development', '--import', 'tsx', bin, 'start', '--mode', 'cloud'],
+      ...[...SERVER_PROGRAM, 'start', '--mode', 'cloud'],
       ...['--dir', join(dir.path, 'program'), '--port', String(port), '--url', base],
     ]);
     let ended: number | null | undefined;

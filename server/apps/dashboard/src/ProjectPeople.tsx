@@ -76,11 +76,17 @@ function StopSyncing({ detail }: { detail: ProjectDetail }) {
     });
   return (
     <Section title="Stop syncing" danger>
-      <p>
-        This deletes the {copy} of this project
-        {team.personal ? '' : ` for everyone in ${team.name}`}: its notes, run results, votes and
-        comments.
-      </p>
+      {team.personal ? (
+        <p>
+          This deletes the {copy} of this project: its notes, run results and session summaries. It
+          stays off on all your computers, until you run <code>mypi cloud on</code> in its folder.
+        </p>
+      ) : (
+        <p>
+          This deletes the {copy} of this project for everyone in {team.name}: its notes, run
+          results, votes and comments.
+        </p>
+      )}
       <p className="muted small">
         Notes already on a computer stay on that computer. Daily copies of the server keep deleted
         data for up to 14 days, and copies from before an update for up to 30.

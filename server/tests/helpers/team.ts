@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { createInvite, openDb, startServer } from '@mypi/platform';
+import { later } from './later.js';
 
 /**
  * How long a test's server keeps an idle connection. Tests and server share a process: with the usual five seconds, a
@@ -28,12 +29,13 @@ export function invite(dir: string, base: string, admin = true) {
   return `${base}/i/${token}`;
 }
 /** Post a form the way a browser does from the server's own page. */
-export function postForm(
+export async function postForm(
   url: string,
   fields: Record<string, string>,
   cookie = '',
   headers: Record<string, string> = {},
 ) {
+  await later();
   return fetch(url, {
     method: 'POST',
     redirect: 'manual',
@@ -84,6 +86,7 @@ export async function api<T = unknown>(
   path: string,
   body?: unknown,
 ): Promise<{ status: number; body: T }> {
+  await later();
   const res = await fetch(`${base}/v1/${path}`, {
     method,
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },

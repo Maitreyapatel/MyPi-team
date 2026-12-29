@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDb, serverCli, startServer } from '@mypi/platform';
 import { PAGES, pageFor, pagesFor, readOwn } from '../../apps/dashboard/src/docs-pages.js';
@@ -16,6 +15,7 @@ import { createInvite } from '../../packages/platform/src/auth.js';
 import { api, joinWithAccount, postForm } from '../helpers/team.js';
 import { freePort, note, op } from '../helpers/cloud.js';
 import { tempDir } from '../helpers/tmp.js';
+import { SERVER_PROGRAM } from '../helpers/server-program.js';
 
 // A server of one's own, as someone meets it who has only its README. A tester shared a project, read that it was with
 // the team now, and nobody saw it: projects there were for whoever was invited to each (0.35.5).
@@ -332,15 +332,12 @@ describe('start --projects', () => {
 });
 
 describe('the first start of the program', () => {
-  const bin = fileURLToPath(new URL('../../apps/cloud/src/bin.ts', import.meta.url));
   /** `mypi-team start`, as a person types it, until it runs or gives up. */
   const first = (...args: string[]) =>
     new Promise<string>((resolve) => {
-      const child = spawn(
-        process.execPath,
-        ['--conditions=development', '--import', 'tsx', bin, 'start', ...args],
-        { env: { ...process.env, MYPI_SERVER_PROGRAM: 'mypi-team', MYPI_SERVER_MODE: 'team' } },
-      );
+      const child = spawn(process.execPath, [...SERVER_PROGRAM, 'start', ...args], {
+        env: { ...process.env, MYPI_SERVER_PROGRAM: 'mypi-team', MYPI_SERVER_MODE: 'team' },
+      });
       let out = '';
       const add = (text: Buffer) => {
         out += String(text);

@@ -15,8 +15,18 @@ import { audit, now, role, transaction, userById, type Row } from './db.js';
 import { forgetWaitingOf } from './github-cards.js';
 import { keyTaken, sameKey } from './github-installations.js';
 import { startingPoints } from './github-start.js';
+import { deleteGoalsOf, leaveGoals } from './goal-store.js';
 import { cutName, plainName } from './names.js';
-import { deleteAuthored, forgetProject, keepPersonal, mergeProject, Refused } from './records.js';
+import {
+  deleteAuthored,
+  forgetProject,
+  forgetLeftBehind,
+  keepPersonal,
+  leaveBehind,
+  mergeProject,
+  Refused,
+} from './records.js';
+import { refuseOff } from './switches.js';
 import {
   ensureOrg,
   ensurePersonal,
@@ -131,6 +141,7 @@ export const PROJECT_ROUTES: Route[] = [
       if (!teamRole(ctx.db, team, me)) fail(403, "You are not a member of this server's team.");
       if (PERSONAL_KEYS.includes(kind!) && !teamOfProjectTeam(ctx, team))
         fail(409, 'This project stays in your private workspace.');
+      if (teamOfProjectTeam(ctx, team)) refuseOff(ctx.db, me, remote);
       // One project for a repository in a team, whatever port its key names.
       if (keyTaken(ctx.db, remote, team))
         fail(
@@ -294,7 +305,10 @@ export const PROJECT_ROUTES: Route[] = [
         fail(409, 'Make someone else an owner before the last owner leaves.');
       const removed = transaction(ctx.db, () => {
         const count = body.notes === 'delete' ? deleteAuthored(ctx.db, me, project, target) : 0;
+        if (body.notes === 'delete') deleteGoalsOf(ctx.db, project, target);
+        leaveGoals(ctx.db, project, target);
         ctx.db.prepare('DELETE FROM members WHERE project = ? AND user = ?').run(project, target);
+        forgetLeftBehind(ctx.db, project, target);
         forgetWaitingOf(ctx.db, project, target);
         audit(ctx.db, me, target === me ? 'member.leave' : 'member.remove', {
           project,
@@ -359,7 +373,10 @@ export const PROJECT_ROUTES: Route[] = [
         if (Number(top.seq ?? 0) > body.seen)
           fail(409, 'This project changed on another computer. Try again.');
       }
-      moveProject(ctx.db, project, String(team!.id), me, () => keepPersonal(ctx.db, project, me));
+      moveProject(ctx.db, project, String(team!.id), me, () => {
+        keepPersonal(ctx.db, project, me);
+        leaveBehind(ctx.db, project, me);
+      });
       startingPoints(ctx, String(team!.id), { project });
       ctx.live.send(project, 'member');
       ctx.live.send(project, 'nudge');
@@ -438,6 +455,7 @@ export const PROJECT_ROUTES: Route[] = [
       if (!teamOfProject(ctx.db, project)?.personal || (from !== 'gitroot' && from !== 'folder'))
         fail(409, 'Only a project in your private workspace without a git remote changes its key.');
       if (keyKind(key) !== 'address') fail(400, 'Give the git remote, like github.com/team/repo.');
+      refuseOff(ctx.db, me, key);
       const team = String(teamOfProject(ctx.db, project)!.id);
       if (keyTaken(ctx.db, key, team))
         fail(409, 'Your private workspace already has a project for that address.');

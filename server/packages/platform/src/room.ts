@@ -30,8 +30,8 @@ export const ROOM = {
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
 
 /**
- * What one person stores: the records they wrote, what they said in threads, their computers' topics and
- * their evidence cards. The sizes of records come from an index (step 15 in db.ts): 0.2 ms for a
+ * What one person stores: the records they wrote, what they said in threads, their computers' topics,
+ * their evidence cards, their goals and names of files, and what stayed behind when a project went to a team. The sizes of records come from an index (step 15 in db.ts): 0.2 ms for a
  * usual account, 20 ms for one of 300,000 records.
  */
 export function storedBy(db: Db, user: string): number {
@@ -45,7 +45,12 @@ export function storedBy(db: Db, user: string): number {
          + (SELECT count(*) * ?2 FROM note_topics
              WHERE token IN (SELECT id FROM tokens WHERE user = ?1))
          + (SELECT coalesce(sum(length(CAST(evidence AS BLOB)) + length(CAST(now AS BLOB))), 0)
-             + count(*) * ?2 FROM github_cards WHERE author = ?1) AS bytes`,
+             + count(*) * ?2 FROM github_cards WHERE author = ?1)
+         + (SELECT coalesce(sum(length(CAST(data AS BLOB))), 0) + count(*) * ?2
+             FROM left_behind WHERE user = ?1)
+         + (SELECT coalesce(sum(length(CAST(text AS BLOB)) + coalesce(length(CAST(why AS BLOB)), 0)
+             + length(CAST(check_ AS BLOB))), 0) + count(*) * ?2 FROM goals WHERE author = ?1)
+         + (SELECT count(*) * ?2 FROM file_touches WHERE user = ?1) AS bytes`,
     )
     .get(user, ROOM.row) as Row;
   return Number(bytes);

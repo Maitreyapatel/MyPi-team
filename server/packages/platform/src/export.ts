@@ -174,6 +174,31 @@ export function exportTeam(db: Db, slug: string, dir: string): TeamExport {
          SELECT s.uid, s.project, s.number, s.at FROM github_said_again s
          JOIN projects p ON p.id = s.project WHERE p.team = ?1`,
       ).run(id);
+      // The team's board (0.36): its goals with what happened to them, their numbers, and who follows one. Names of files
+      // stay here: they last three days, and everyone says yes to the new server for themselves.
+      db.prepare(
+        `INSERT INTO dest.goals(id, project, n, text, why, check_, origin, author, owner, offered, taken, run, branch,
+           passed, failed, pull, done, aside, created, updated, seq)
+         SELECT g.id, g.project, g.n, g.text, g.why, g.check_, g.origin, g.author, g.owner, g.offered, g.taken, g.run,
+           g.branch, g.passed, g.failed, g.pull, g.done, g.aside, g.created, g.updated, g.seq
+         FROM goals g JOIN projects p ON p.id = g.project WHERE p.team = ?1`,
+      ).run(id);
+      db.prepare(
+        `INSERT INTO dest.goal_events(goal, at, what, who, detail)
+         SELECT e.goal, e.at, e.what, e.who, e.detail FROM goal_events e JOIN dest.goals g ON g.id = e.goal
+         ORDER BY e.id`,
+      ).run();
+      db.prepare(
+        `INSERT INTO dest.goal_follows(goal, user) SELECT f.goal, f.user FROM goal_follows f
+         JOIN dest.goals g ON g.id = f.goal JOIN dest.users u ON u.id = f.user`,
+      ).run();
+      db.prepare(
+        `INSERT INTO dest.goal_numbers(project, n) SELECT g.project, g.n FROM goal_numbers g
+         JOIN projects p ON p.id = g.project WHERE p.team = ?1`,
+      ).run(id);
+      db.prepare(
+        "INSERT OR REPLACE INTO dest.meta(key, value) SELECT key, value FROM meta WHERE key = 'goal_seq'",
+      ).run();
       // The new server numbers its changes after every number this one has given out, so a
       // computer that already has the team's records misses nothing and repeats nothing.
       db.prepare(

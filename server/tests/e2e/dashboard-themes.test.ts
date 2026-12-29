@@ -1,7 +1,7 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
 // The dashboard in light and dark, in a real browser: Today (with a computer's watch that got
-// worse), Work, a project (each of its four tabs, What was tried and one result), Memory, Account,
+// worse), Work, a team's board and a goal on it (0.36), a project (each of its four tabs, What was tried and one result), Memory, Account,
 // the guides, pairing, a computer's page (its Today and the client's Kit), the panel a computer's
 // page shows before it opens, and a server page, each at 1280 and 390 pixels wide. Each must show
 // its landmark and the shell (the rail, or the bar along the bottom on a phone), log no error, not
@@ -16,6 +16,7 @@ import type { MeResponse, PushResult } from '@mypi/protocol';
 import { chromePath, openChrome, type Chrome, type Scheme } from '../helpers/chrome.js';
 import { haveClient, mypi, ROOT, testEnv, type Env } from '../helpers/cli.js';
 import { cloudServer, note, op, signUp, v1, type Cloud, type Person } from '../helpers/cloud.js';
+import { goalId } from '../helpers/goals.js';
 import { fakeLink } from '../helpers/links.js';
 import { gitRepo, tempDir } from '../helpers/tmp.js';
 import { tripWatch } from '../helpers/watch.js';
@@ -57,6 +58,8 @@ let repo: string;
 let chrome: Chrome;
 let robot = '';
 let run = '';
+/** A goal on the board of Ann's team (0.36). */
+let goal = '';
 let link = '';
 /** A second computer of Ann's that this browser is not paired with: its page shows a panel. */
 let other = '';
@@ -169,6 +172,22 @@ async function seed() {
   });
   expect(pushed.body.results.map((r) => r.error ?? 'ok')).toEqual(['ok', 'ok', 'ok', 'ok']);
   expect((await keepLive()).status).toBe(200);
+  const team = (await v3<{ id: string }>('POST', 'teams', { name: 'Acme' })).body.id;
+  const web = (
+    await v3<{ id: string }>('POST', 'projects', {
+      name: 'web',
+      remote: 'github.com/acme/web',
+      team,
+    })
+  ).body.id;
+  goal = goalId();
+  const made = await v3('POST', `projects/${web}/goals`, {
+    id: goal,
+    text: 'Keep drafts when offline',
+    why: 'A train has no network.',
+    check: { kind: 'command', command: 'pnpm test drafts' },
+  });
+  expect(made.status).toBe(200);
 }
 
 const has = (selector: string) => `!!document.querySelector(${JSON.stringify(selector)})`;
@@ -203,6 +222,27 @@ const pages = (): Page[] => [
     name: 'work',
     path: '/app#/work',
     shows: both(h1('Work'), says('Gentler grip'), says('Faster imports'), shell),
+  },
+  // 0.36: the board in every state is in dashboard-board.test.ts.
+  {
+    name: 'board',
+    path: '/app#/board',
+    shows: both(h1('Board'), has('main .board-column.of-take a.board-card'), shell),
+  },
+  {
+    name: 'board-older',
+    path: '/app#/board/older',
+    shows: both(h1('Set aside, and done before'), says('Nothing is set aside.')),
+  },
+  {
+    name: 'board-results',
+    path: '/app#/board/results',
+    shows: both(h1('Results from before'), says('Nobody on your team has a run going')),
+  },
+  {
+    name: 'goal',
+    path: `/app#/board/${goal}`,
+    shows: both(h1('Keep drafts when offline'), has('main .board-ways .copy-line'), shell),
   },
   // A project's four tabs (0.29): Overview, Work, Knowledge and Settings.
   {

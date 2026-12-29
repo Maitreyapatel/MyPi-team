@@ -1,6 +1,6 @@
 {
   "name": "mypi-cloud",
-  "version": "0.35.5",
+  "version": "0.36.0",
   "private": true,
   "license": "BUSL-1.1",
   "packageManager": "pnpm@10.34.7",
@@ -22,7 +22,7 @@
     "licenses:check": "node scripts/licenses.mjs --check",
     "vendor:sync": "node scripts/vendor-sync.mjs",
     "vendor:check": "node scripts/vendor-sync.mjs --check",
-    "check": "pnpm vendor:check && pnpm build && pnpm licenses:check && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm docs:check && pnpm check:style && pnpm check:colours",
+    "check": "node scripts/check.mjs",
     "release:pack": "node scripts/release.mjs pack",
     "release:verify": "node scripts/release.mjs verify"
   },

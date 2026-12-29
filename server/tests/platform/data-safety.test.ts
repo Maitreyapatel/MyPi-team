@@ -60,6 +60,8 @@ describe('data made by earlier releases', () => {
     ['server-0.33.0.sqlite', 10, 4],
     ['server-0.34.0.sqlite', 13, 4],
     ['server-0.35.0.sqlite', 14, 4],
+    ['server-0.35.5.sqlite', 15, 4],
+    ['server-0.35.8.sqlite', 17, 4],
   ])(
     '%s opens with every record, a clean check, compat, the writer and an epoch',
     (name, schema, withComputer) => {

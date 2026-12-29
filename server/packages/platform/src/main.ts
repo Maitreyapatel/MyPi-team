@@ -64,6 +64,8 @@ export interface ServerOptions {
   lock?: { release(): void } | undefined;
   /** Offer remote use (default: on in cloud mode, off in team mode). */
   remote?: boolean | undefined;
+  /** From when on names of files may come here, in ms (platform.ts says the default). */
+  filesFrom?: number;
 }
 /** The last daily copy to one folder: when it worked, or when and why it failed. */
 export interface BackupState {
@@ -113,6 +115,7 @@ export async function startServer(options: ServerOptions) {
     ipHeader: options.ipHeader,
     oldestApi: options.oldestApi,
     remote: options.remote,
+    filesFrom: options.filesFrom,
   });
   const { ctx, handler } = platform;
   let closing = false;

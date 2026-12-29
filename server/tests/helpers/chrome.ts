@@ -151,11 +151,27 @@ export async function openChrome(
       );
     return result.result.value as T;
   };
+  /**
+   * The page has drawn what it was told last. Until then the page before is still there, and what a test waits
+   * for may stand on that one too.
+   */
+  const drawn = () =>
+    evaluate(`new Promise((done) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)));
+      setTimeout(done, 1000);
+    })`);
   return {
     errors,
     console,
+    /** Go to an address. One that differs only after `#` does not load by itself: see `drawn`. */
     async goto(url: string) {
-      await page('Page.navigate', { url });
+      const { loaderId } = await page('Page.navigate', { url });
+      if (!loaderId) await drawn();
+    },
+    /** Go to another page of the app (`#/people`), as a link there does. */
+    async go(hash: string) {
+      await evaluate(`void (location.hash = ${JSON.stringify(hash)})`);
+      await drawn();
     },
     /** Load the page again (an address that differs only after `#` does not load by itself). */
     async reload() {
@@ -185,7 +201,7 @@ export async function openChrome(
           throw new Error(
             `timed out waiting for ${expression} (last: ${String(last)}; errors: ${errors.join(' | ')})`,
           );
-        await sleep(100);
+        await sleep(20);
       }
     },
     /** Press a key, as a person at the keyboard does: `Tab`, `Shift+Tab`, `Enter`, `Space`. */

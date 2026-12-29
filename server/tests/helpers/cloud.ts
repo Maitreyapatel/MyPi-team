@@ -1,9 +1,12 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
 // A platform in cloud mode on a free port, and people who sign up and sign their computers in.
+import { closeSync, mkdirSync, openSync, statSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCode, startServer } from '@mypi/platform';
+import { later } from './later.js';
 import { pkce, postForm, TEST_KEEP_ALIVE } from './team.js';
 
 /**
@@ -23,11 +26,27 @@ const isFree = (port: number) =>
     );
     probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
   });
+/** Ports that were given are written down, for the test files beside this one: free is not yet unused. */
+const GIVEN = join(tmpdir(), 'mypi-test-ports');
+const HOUR = 3_600_000;
+function mine(port: number): boolean {
+  const file = join(GIVEN, String(port));
+  mkdirSync(GIVEN, { recursive: true });
+  try {
+    closeSync(openSync(file, 'wx'));
+    return true;
+  } catch {
+    // Given long ago, by a test that is over.
+    if (Date.now() - statSync(file).mtimeMs < HOUR) return false;
+    utimesSync(file, new Date(), new Date());
+    return true;
+  }
+}
 /** A port to start a server on whose address must be known before. Never the same one twice. */
 export async function freePort(): Promise<number> {
   for (;;) {
     const port = PORTS.from + ((first + tried++) % (PORTS.to - PORTS.from));
-    if (await isFree(port)) return port;
+    if (mine(port) && (await isFree(port))) return port;
     if (tried > PORTS.to - PORTS.from) throw new Error('No port is free.');
   }
 }
@@ -164,6 +183,7 @@ export async function v1<T = unknown>(
   /** The sync API the call speaks: 2 (0.14–0.19) unless a test says 3 (0.20). */
   api = 2,
 ): Promise<{ status: number; body: T }> {
+  await later();
   const res = await fetch(`${base}/v1/${path}`, {
     method,
     headers: {
@@ -184,6 +204,7 @@ export async function app<T = unknown>(
   body?: unknown,
   headers: Record<string, string> = { origin: base, 'x-mypi-csrf': '1' },
 ): Promise<{ status: number; body: T; text: string }> {
+  await later();
   const res = await fetch(`${base}/app/api/${path}`, {
     method,
     headers: { cookie, 'content-type': 'application/json', ...(method === 'GET' ? {} : headers) },

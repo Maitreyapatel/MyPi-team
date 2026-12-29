@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // Work (0.29): the runs of every project you are in and the sessions of every computer this browser
 // is paired with, as one list, newest activity first. The client's own rows and filters draw it,
-// with the filters in the address. In a team, "Team" lists the runs in your teams' projects. A
-// project's Work tab is the same list for one project.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { toast } from '../../../../vendor/mypi-client/apps/web/src/ui/Toast.js';
+// with the filters in the address. The runs of your teams were its "Team" side until 0.36: the board has
+// them (board/). A project's Work tab is the same list for one project.
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   agentsIn,
   filterRows,
@@ -19,6 +18,7 @@ import {
   WorkRows,
 } from '../../../../vendor/mypi-client/apps/web/src/work/parts.js';
 import { api, part } from '../api.js';
+import { suggest } from '../board/runs.js';
 import { plural, visibility } from '../format.js';
 import { replace, useApp, useEvery, useLoad, useTitle } from '../hooks.js';
 import { computerPage, to, type Route, type WorkChoice } from '../routes.js';
@@ -40,53 +40,11 @@ import {
 
 const NONE: ServerRuns = { runs: [], live: [] };
 
-/** A teammate's run that takes suggestions (0.26): one goes to its agents at once. */
-function Suggest({ card }: { card: ServerLive }) {
-  const [text, setText] = useState('');
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!text.trim()) return;
-    try {
-      await api.post(`projects/${part(card.project)}/comments`, {
-        on: `run:${card.uid}`,
-        text: text.trim(),
-        direction: true,
-      });
-      setText('');
-      toast(`Sent to ${card.by}'s run as a direction.`);
-    } catch (error) {
-      toast((error as Error).message);
-    }
-  };
-  return (
-    <form aria-label={`Suggest a direction to ${card.by}'s run`} onSubmit={(e) => void send(e)}>
-      <input
-        type="text"
-        value={text}
-        maxLength={2000}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Suggest a direction for its agents"
-        aria-label="Suggest a direction"
-      />
-      <button className="small" disabled={!text.trim()}>
-        Suggest
-      </button>
-    </form>
-  );
-}
-/** What can be done with a row: a teammate's run at work that takes suggestions takes one. */
-const suggestions = (live: ServerLive[]) => {
-  const cards = new Map(live.map((card) => [`team:${card.uid}`, card]));
-  return (row: WorkRow) => {
-    const card = cards.get(row.id);
-    return card && !card.mine && card.card.steer === true ? <Suggest card={card} /> : null;
-  };
-};
 /**
  * A run of yours at work has no page on the server. Its computer's page, when one of your
  * computers lists it on Today.
  */
-function useLiveHref() {
+export function useLiveHref() {
   const running = useTodayState().merged?.feed.running ?? [];
   return (card: ServerLive) => {
     if (!card.mine) return undefined;
@@ -241,36 +199,30 @@ function List({
   more,
   fixed = false,
   projects,
-  team = false,
   empty,
 }: {
   all: WorkRow[];
   choice: WorkChoice;
   onChoice: (next: WorkChoice) => void;
-  more: (row: WorkRow) => ReactNode;
+  more?: (row: WorkRow) => ReactNode;
   fixed?: boolean;
   projects?: { scope: string; name: string }[];
-  team?: boolean;
   empty: ReactNode;
 }) {
-  const theirs = team && choice.who === 'team';
-  // The team's runs name projects of every kind: the project filter is for your own list.
-  const { project: _project, ...rest } = choice;
-  const rows = filterRows(all, theirs ? rest : choice);
+  const rows = filterRows(all, choice);
   return (
     <>
       {/* With nothing to filter, and nothing chosen, there are no filters to show. */}
-      {(all.length > 0 || filtered(choice) || team) && (
+      {(all.length > 0 || filtered(choice)) && (
         <WorkFilters
           choice={choice}
           onChange={onChoice}
           agents={agentsIn(all)}
           {...(projects && { projects })}
-          team={team}
         />
       )}
       {rows.length > 0 ? (
-        <WorkRows rows={rows} fixed={fixed} more={more} />
+        <WorkRows rows={rows} fixed={fixed} {...(more && { more })} />
       ) : all.length > 0 && filtered(choice) ? (
         <p className="muted">Nothing matches these filters.</p>
       ) : (
@@ -301,8 +253,6 @@ export function WorkPage({ route }: { route: Extract<Route, { page: 'work' }> })
   const fleet = useFleet();
   const scopes = useScopes();
   const liveHref = useLiveHref();
-  const inTeam = me.teams.some((team) => !team.personal);
-  const theirs = inTeam && choice.who === 'team';
   const data = runs.data ?? NONE;
   const mine = nameProjects([
     ...serverRows(data, 'mine', liveHref),
@@ -321,32 +271,25 @@ export function WorkPage({ route }: { route: Extract<Route, { page: 'work' }> })
         <>
           <ErrorNote text={runs.error} />
           <List
-            all={theirs ? serverRows(data, 'team', liveHref) : mine}
+            all={mine}
             choice={choice}
             onChoice={(next) => replace(to.work(next))}
-            more={suggestions(data.live)}
             projects={projectsIn(mine)}
-            team={inTeam}
             empty={
-              theirs ? (
-                <p className="muted">Nobody on your team has a run going or a shared result yet.</p>
-              ) : (
-                <div className="empty">
-                  <p>No runs or sessions yet.</p>
-                  <p>
-                    Give MyPi a goal and a check, and agents work on it in private worktrees. Or
-                    open a session and work with an agent yourself.
-                  </p>
-                  {HOW}
-                </div>
-              )
+              <div className="empty">
+                <p>No runs or sessions yet.</p>
+                <p>
+                  Give MyPi a goal and a check, and agents work on it in private worktrees. Or open
+                  a session and work with an agent yourself.
+                </p>
+                {HOW}
+              </div>
             }
           />
-          {!theirs && asks && <FleetNote rows={fleet.rows} />}
+          {asks && <FleetNote rows={fleet.rows} />}
           <p className="small muted">
-            {theirs
-              ? 'The runs in your teams’ projects: those at work now, and results from the last 30 days.'
-              : 'Your runs that synced here, from the last 30 days, and the sessions on each computer this browser is paired with.'}
+            Your runs that synced here, from the last 30 days, and the sessions on each computer
+            this browser is paired with.
           </p>
         </>
       )}
@@ -405,7 +348,7 @@ export function ProjectWork({ detail, choice }: { detail: ProjectDetail; choice:
         all={all}
         choice={choice}
         onChoice={(next) => replace(to.projectWork(project.id, next))}
-        more={suggestions(runs.data.live)}
+        more={suggest(runs.data.live)}
         fixed
         empty={
           <div className="empty">
