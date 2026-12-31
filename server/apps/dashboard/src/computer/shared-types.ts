@@ -36,3 +36,64 @@ export function ruleUseLine(use: RuleUse | null | undefined): string | null {
   const counts = `Reached ${use.reached} · Cited ${use.cited}`;
   return use.here ? `${counts} on this computer` : `${counts} · Said again ${use.again ?? 0}`;
 }
+
+// 0.38: the Agents page (experts). The client keeps these in packages/shared/src/expert-text.ts and
+// agents.ts, which import Node and are not vendored: keep them the same, word for word.
+export type Agent = 'pi' | 'claude-code' | 'codex';
+export const AGENT_LABEL: Record<Agent, string> = {
+  pi: 'Pi',
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+};
+const PREFIXES = { 'claude-code': 'claude:', codex: 'codex:' } as const;
+/** Which agent a session id, or a note source (`session:<id>`, `tool:<agent>`), came from. */
+export function agentOf(ref: string | null | undefined): Agent | null {
+  if (!ref) return null;
+  const id = ref.replace(/^session:/, '');
+  for (const agent of ['claude-code', 'codex'] as const)
+    if (id.startsWith(PREFIXES[agent]) || ref === `tool:${agent}`) return agent;
+  return ref.startsWith('session:') ? 'pi' : null;
+}
+export type ExpertState = 'proposed' | 'used' | 'aside';
+export interface Expert {
+  id: number;
+  scope: string;
+  topic: number;
+  name: string;
+  slug: string;
+  summary: string;
+  from?: number[];
+  state: ExpertState;
+  reason: string | null;
+  notes: number;
+  sessions: number;
+  first: number | null;
+  last: number | null;
+  fresh: number;
+  changed: { name: boolean; summary: boolean };
+  lost: boolean;
+  unnamed?: true;
+  created: number;
+  decided: number | null;
+}
+export interface ExpertNote {
+  id: number;
+  type: string;
+  text: string;
+  source: string;
+  created: number;
+  updated: number;
+  pinned: boolean;
+  author: string | null;
+}
+export type ExpertView = Expert & {
+  projectName: string;
+  sessionsUsed: number;
+  shown?: boolean;
+  topicSummary?: string;
+};
+export interface ExpertsView {
+  experts: ExpertView[];
+  waiting: number;
+  project: string | null;
+}

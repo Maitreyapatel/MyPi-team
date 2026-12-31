@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.0
+
+- **A computer's page has Agents:** Your MyPi and the experts of that computer, for one with MyPi 0.38. An older one says it does
+  not offer them.
+- The data stays as it is: nothing new is stored, and 0.37.0 runs on it too.
+
 ## 0.37.0
 
 - **Results, a page for the team:** what was finished and whether its check passed on exactly the merged commit, what got better, what is
