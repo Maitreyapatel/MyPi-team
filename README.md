@@ -23,7 +23,7 @@ computer, run `bin/mypi-team start`, and open the link it prints.
 **With Docker.** Caddy comes with it and gets the HTTPS certificate:
 
 ```sh
-base=https://raw.githubusercontent.com/Maitreyapatel/MyPi-team/v0.39.0
+base=https://raw.githubusercontent.com/Maitreyapatel/MyPi-team/v0.40.0
 curl -fsSLO $base/compose.yaml && curl -fsSL $base/.env.example -o .env
 # open .env and set your address and your team's name, then:
 docker compose up -d
@@ -36,10 +36,10 @@ sets the port it listens on.
 **Without Docker,** with Node 24.22 or newer. The server listens on port 8420 (`--port` for another), behind your own HTTPS proxy:
 
 ```sh
-base=https://github.com/Maitreyapatel/MyPi-team/releases/download/v0.39.0
-curl -fsSLO $base/mypi-team-0.39.0.tar.gz && curl -fsSLO $base/mypi-team-0.39.0.tar.gz.sha256
-sha256sum -c mypi-team-0.39.0.tar.gz.sha256 && tar -xzf mypi-team-0.39.0.tar.gz
-cd mypi-team-0.39.0
+base=https://github.com/Maitreyapatel/MyPi-team/releases/download/v0.40.0
+curl -fsSLO $base/mypi-team-0.40.0.tar.gz && curl -fsSLO $base/mypi-team-0.40.0.tar.gz.sha256
+sha256sum -c mypi-team-0.40.0.tar.gz.sha256 && tar -xzf mypi-team-0.40.0.tar.gz
+cd mypi-team-0.40.0
 bin/mypi-team start --name "Acme" --url https://mypi.example.com --trust-proxy
 ```
 

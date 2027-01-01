@@ -21,6 +21,7 @@ export const ORDER = [
   'memory',
   'assistant',
   'other-agents',
+  'import',
   'cloud',
   'remote',
   'sessions',

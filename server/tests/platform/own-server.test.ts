@@ -1,6 +1,7 @@
 // MyPi Team Server. Copyright (c) 2026 the Licensor named in LICENSE.
 // SPDX-License-Identifier: BUSL-1.1
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { existsSync, mkdirSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -366,6 +367,30 @@ describe('the first start of the program', () => {
     expect(team(folder)).toEqual([{ name: 'Acme Robotics', open: 1 }]);
     await first(...(await where()), '--projects', 'invited');
     expect(team(folder)).toEqual([{ name: 'Acme Robotics', open: 0 }]);
+  }, 60_000);
+
+  it('says in words when its port is wrong or in use (0.39.1)', async () => {
+    const folder = join(dir.path, 'port');
+    for (const wrong of ['abc', '70000', '0', '84.5']) {
+      const out = await first('--dir', folder, '--port', wrong);
+      expect(out).toContain(`The port is a whole number from 1 to 65535, not "${wrong}".`);
+      expect(out).toContain('Start with --port 8420, or another number.');
+    }
+    const port = await freePort();
+    const busy = createServer();
+    await new Promise<void>((done) => busy.listen(port, '127.0.0.1', done));
+    try {
+      const out = await first('--dir', folder, '--port', String(port));
+      expect(out).toContain(`Port ${port} is in use.`);
+      expect(out).toContain('Stop what uses it, or start with --port and another number.');
+      expect(out).not.toContain('EADDRINUSE');
+    } finally {
+      await new Promise((done) => busy.close(done));
+    }
+    // And on a free one it runs.
+    expect(await first('--dir', folder, '--port', String(await freePort()))).toContain(
+      'is running at',
+    );
   }, 60_000);
 
   it('says so when its address would carry sign-ins in plain text', async () => {

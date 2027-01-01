@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.0
+
+- **A computer's page has Import, from the app 0.40:** it says to import on that computer itself, since conversations never
+  leave it.
+- **A port of your choice in Docker:** `MYPI_PORT` in `.env` goes to the server, to Caddy and to the health check.
+  `compose.own-proxy.yaml` runs without Caddy, on `127.0.0.1` and that port, for a proxy you have.
+- **`start` says in words when its port is wrong or in use,** and what to do. `--port` and `PORT` take a whole number from 1 to 65535.
+- The data stays as it is: nothing new is stored, and 0.39.0 runs on it too.
+
 ## 0.39.0
 
 - **Agents is a place of its own,** beside Work and Knowledge, with the experts of your computers that are on. A computer's page leads

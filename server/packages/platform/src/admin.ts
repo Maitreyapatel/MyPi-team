@@ -81,6 +81,37 @@ export function serverDir(dir?: string, env: NodeJS.ProcessEnv = process.env) {
   return resolve(dir ?? env.MYPI_SERVER_DIR ?? join(data, 'server'));
 }
 const loopback = (host: string) => ['127.0.0.1', 'localhost', '::1'].includes(host);
+/** The port to listen on: a whole number from 1 to 65535, 8420 when none is given (`--port`, else `PORT`). */
+export function portOf(value: string | undefined): number {
+  if (value === undefined || value.trim() === '') return 8420;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new UserError(
+      `The port is a whole number from 1 to 65535, not "${value}".`,
+      'Start with --port 8420, or another number.',
+    );
+  return port;
+}
+/** Why the server could not listen, in words a person acts on; any other error as it is. */
+export function listenProblem(error: unknown, host: string, port: number): unknown {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'EADDRINUSE')
+    return new UserError(
+      `Port ${port} is in use.`,
+      'Stop what uses it, or start with --port and another number.',
+    );
+  if (code === 'EACCES')
+    return new UserError(
+      `This user may not listen on port ${port}.`,
+      'Start with --port 1024 or higher, behind your HTTPS proxy.',
+    );
+  if (code === 'EADDRNOTAVAIL')
+    return new UserError(
+      `${host} is not an address of this machine.`,
+      'Start with --host 127.0.0.1, or 0.0.0.0 for every address.',
+    );
+  return error;
+}
 /** Whether this is a server for one organisation: everyone is in its team, and nobody has a private workspace. */
 const ownServer = (db: Db) => getMeta<Mode>(db, 'mode') !== 'cloud' && !!teamById(db, ORG);
 const savedUrl = (db: Db, program: string) => {
@@ -160,7 +191,7 @@ export async function serverCli(args: string[], cli: CliOptions = {}) {
     );
     const behindProxy = fd !== undefined || flags.has('trust-proxy') || !!flags.get('ip-header');
     const host = flags.get('host') ?? process.env.MYPI_SERVER_HOST ?? '127.0.0.1';
-    const port = Number(flags.get('port') ?? process.env.PORT ?? 8420);
+    const port = portOf(flags.get('port') ?? process.env.PORT);
     // The folder's lock comes first: no upgrade of data another server is using.
     const lock = holdLock(dir);
     if (!lock)
@@ -245,6 +276,8 @@ export async function serverCli(args: string[], cli: CliOptions = {}) {
       announce: 1_000,
       // Longer than a proxy's idle time (cloudflared keeps connections for 90 s).
       keepAlive: behindProxy ? 95_000 : undefined,
+    }).catch((error: unknown) => {
+      throw listenProblem(error, host, port);
     });
     running = server;
     const { db } = server.ctx;

@@ -1,6 +1,6 @@
 {
   "name": "mypi-cloud",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "private": true,
   "license": "BUSL-1.1",
   "packageManager": "pnpm@10.34.7",

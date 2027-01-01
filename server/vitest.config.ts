@@ -37,9 +37,10 @@ export default defineConfig({
         resolve: {
           alias: {
             ...own,
-            ...(haveClient
-              ? { '@mypi/shared': join(client, 'packages', 'shared', 'src', 'index.ts') }
-              : {}),
+            // Without one (MyPi Team's own check), the computer's page gets the shim, as in the dashboard's build.
+            '@mypi/shared': haveClient
+              ? join(client, 'packages', 'shared', 'src', 'index.ts')
+              : here('./apps/dashboard/src/computer/shared-types.ts'),
           },
         },
         test: {
