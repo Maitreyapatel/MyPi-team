@@ -58,6 +58,9 @@ let message: string;
 let contact: string;
 // 0.36: Bob's goal on the shared project's board.
 let goal: string;
+// 0.39: Ann's expert in her own project, and Ben, who is in no team.
+const EXPERT = 'x_servo';
+let ben: Person;
 const SECRETS = [
   // 0.22: which computer added a note, a session summary and a computer's topic names.
   "Ann's laptop",
@@ -93,6 +96,9 @@ const SECRETS = [
   // 0.36: a goal on the team's board, and the name of a file that Bob's agent changes.
   'Teach the arm to wave',
   'src/wave-motion.ts',
+  // 0.39: Ann's expert, in her own project.
+  'Servo calibration',
+  'Reads the servo table aloud',
 ];
 /** The installation Ann's team is connected to, as GitHub numbers it. */
 const INSTALLATION = '7001';
@@ -165,10 +171,11 @@ const snapshot = () =>
 beforeAll(async () => {
   await inOneWeek();
   dir = await tempDir();
-  // Names of files are taken here now, or no route would answer for them.
-  server = await cloudServer(dir.path, { filesFrom: 0 });
+  // Names of files and experts are taken here now, or no route would answer for them.
+  server = await cloudServer(dir.path, { filesFrom: 0, expertsFrom: 0 });
   ann = await signUp(server, 'Ann');
   eve = await signUp(server, 'Eve');
+  ben = await signUp(server, 'Ben');
   team = (await v1<typeof team>(server.base, ann.token, 'POST', 'teams', { name: 'Acme Robotics' }))
     .body;
   evesTeam = (await v1<typeof team>(server.base, eve.token, 'POST', 'teams', { name: 'Eve Corp' }))
@@ -255,6 +262,26 @@ beforeAll(async () => {
             ended: 2,
           },
         }),
+        op(own, {
+          kind: 'expert',
+          uid: EXPERT,
+          patch: {
+            scope: 'github.com/acme/robot',
+            scopeName: 'robot',
+            topicName: 'Servo calibration',
+            summary: 'Reads the servo table aloud.',
+            notes: ['n1'],
+            size: { notes: 1, sessions: 1, first: 1, last: 1, used: 0 },
+            reason: null,
+            writtenAt: 1,
+            state: 'used',
+            decided: 1,
+            name: null,
+            slug: 'servo-calibration',
+            own: null,
+            chosenAt: 1,
+          },
+        }),
       ],
     },
     3,
@@ -270,6 +297,9 @@ beforeAll(async () => {
   // The seeds took: an outsider seeing none of them means something.
   const db = server.ctx.db;
   expect(db.prepare('SELECT COUNT(*) AS n FROM records WHERE uid = ?').get(summary)).toEqual({
+    n: 1,
+  });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM records WHERE uid = ?').get(EXPERT)).toEqual({
     n: 1,
   });
   expect(db.prepare('SELECT COUNT(*) AS n FROM note_topics').get()).toEqual({ n: 1 });
@@ -443,6 +473,7 @@ const OWN_CHANGES = new Set<string>([
   'POST app/invites', // an invite of your own to MyPi Cloud (invites.test.ts)
   'POST v1/progress', // your own Get started progress (progress.test.ts)
   'POST app/setup', // hiding or showing your own Get started (progress.test.ts)
+  'PUT app/me/default-computer', // one of your own computers (experts.test.ts, and below)
 ]);
 /** Ann's things in place of a route's `:name` parts. */
 const fill = (path: string, project: string, teamKey: string) =>
@@ -453,7 +484,10 @@ const fill = (path: string, project: string, teamKey: string) =>
     .replace(':person', bob.id)
     .replace(':invite', invite)
     .replace(':device', device)
-    .replace(':uid', path.includes('runs/') ? `${ann.id}:r1` : 'n1')
+    .replace(
+      ':uid',
+      path.includes('runs/') ? `${ann.id}:r1` : path.includes('agents/') ? EXPERT : 'n1',
+    )
     .replace(':link', memory.link)
     .replace(':call', call)
     .replace(':sub', sub)
@@ -1016,6 +1050,115 @@ describe('one workspace never sees another', () => {
     await reader.cancel();
     await read;
     expect(seen).toBe(': hello\n\n');
+  });
+
+  it('your experts are yours alone: no teammate, other person or one in no team sees or changes them (0.39)', async () => {
+    const before = snapshot();
+    const own = (who: Person) =>
+      server.ctx.db
+        .prepare(
+          `SELECT p.id FROM projects p JOIN members m ON m.project = p.id AND m.user = ? WHERE p.remote = 'me:'`,
+        )
+        .get(who.id) as { id: string };
+    const anns = own(ann).id;
+    const record = () =>
+      server.ctx.db
+        .prepare('SELECT * FROM records WHERE kind = ? AND uid = ?')
+        .all('expert', EXPERT);
+    const was = record();
+    expect(was).toHaveLength(1);
+    server.ctx.hits.clear();
+    // Bob shares a team and a project with Ann; Eve has a team of her own; Ben is in none.
+    for (const who of [bob, eve, ben]) {
+      const pulled = await v1<PullResponse>(
+        server.base,
+        who.token,
+        'GET',
+        `pull?since=${anns}:0&experts=1`,
+        undefined,
+        3,
+      );
+      expect(
+        pulled.body.records.filter((r) => r.kind === 'expert'),
+        who.name,
+      ).toEqual([]);
+      expect(pulled.body.removed, who.name).toContain(anns);
+      const all = await v1(server.base, who.token, 'GET', 'experts', undefined, 3);
+      expect(all.body, who.name).toEqual({ records: [] });
+      const page = await app<{ experts: unknown[] }>(server.base, who.cookie, 'GET', 'agents');
+      expect(page.body.experts, who.name).toEqual([]);
+      const changed = await app(server.base, who.cookie, 'POST', `agents/${EXPERT}`, {
+        state: 'aside',
+        name: 'Mine now',
+        own: 'Mine.',
+      });
+      expect(changed.status, who.name).toBe(404);
+      const pushed = await v1<{ results: PushResult[] }>(
+        server.base,
+        who.token,
+        'POST',
+        'push',
+        {
+          ops: [
+            op(anns, { kind: 'expert', uid: EXPERT, deleted: true }),
+            op(anns, {
+              kind: 'expert',
+              uid: EXPERT,
+              patch: {
+                state: 'aside',
+                decided: 2,
+                name: 'Mine',
+                slug: 'mine',
+                own: null,
+                chosenAt: 9,
+              },
+            }),
+          ],
+        },
+        3,
+      );
+      for (const result of pushed.body.results)
+        expect(result, who.name).toMatchObject({
+          ok: false,
+          error: 'You are not a member of this project.',
+        });
+      // Bob reads the team's project, Ann's notes in it among them: never a word of her expert.
+      for (const text of [
+        JSON.stringify(pulled.body),
+        JSON.stringify(all.body),
+        page.text,
+        changed.text,
+      ])
+        for (const word of [EXPERT, 'Servo calibration', 'servo table'])
+          expect(text, `${who.name}: ${word}`).not.toContain(word);
+      // Nor can they make Ann's computer their own default.
+      const mine = await app(server.base, who.cookie, 'PUT', 'me/default-computer', {
+        link: memory.link,
+      });
+      expect(mine.status, who.name).toBe(404);
+      const me = await app<{ defaultComputer: string | null }>(
+        server.base,
+        who.cookie,
+        'GET',
+        'me',
+      );
+      expect(me.body.defaultComputer, who.name).toBeNull();
+    }
+    expect(record()).toEqual(was);
+    expect(snapshot()).toBe(before);
+    // Ann herself has it, on her computers and on the dashboard: there was something to hide.
+    const hers = await v1<{ records: { uid: string }[] }>(
+      server.base,
+      ann.token,
+      'GET',
+      'experts',
+      undefined,
+      3,
+    );
+    expect(hers.body.records.map((r) => r.uid)).toEqual([EXPERT]);
+    expect((await app(server.base, ann.cookie, 'GET', 'agents')).text).toContain(
+      'Servo calibration',
+    );
   });
 
   it('the same record id in two workspaces is two records', async () => {

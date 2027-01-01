@@ -246,9 +246,16 @@ export const forgetAnswered = (db: Db) =>
 /**
  * Apply a batch; each op is idempotent by its opId. Returns the projects that changed, how many bytes
  * the answers take (`bytes`), and how many of them are kept (`kept`). `device` names the computer that
- * sent it ('web' for the dashboard): new records remember it.
+ * sent it ('web' for the dashboard): new records remember it. `early` says why an op is refused before
+ * anything else (an expert before the day, experts.ts): that answer is not kept, so the op may come again.
  */
-export function push(db: Db, user: string, ops: PushOp[], device: string | null = null) {
+export function push(
+  db: Db,
+  user: string,
+  ops: PushOp[],
+  device: string | null = null,
+  early: (op: PushOp) => string | null = () => null,
+) {
   if (!Array.isArray(ops) || ops.length > LIMITS.pushOps)
     throw new Refused(`Send at most ${LIMITS.pushOps} changes at once.`);
   const changed = new Set<string>();
@@ -257,6 +264,8 @@ export function push(db: Db, user: string, ops: PushOp[], device: string | null 
     transaction(db, () => {
       const opId = String(op?.opId ?? '');
       if (!OP_ID.test(opId)) return { opId, ok: false, error: 'Missing op id.' };
+      const refused = early(op);
+      if (refused) return { opId, ok: false, error: refused };
       const seen = db
         .prepare('SELECT result FROM applied WHERE op = ? AND user = ?')
         .get(opId, user) as Row | undefined;
@@ -318,6 +327,11 @@ export function pull(
   api = 3,
   /** Also when each part of a note was changed, where that is known (0.35.8). */
   times = false,
+  /**
+   * Also your experts (0.39, `experts=1`). Without it a page has none: an app before 0.39 gets what it got. Its cursors
+   * still go past them, as past everything read.
+   */
+  experts = false,
 ): Omit<PullResponse, 'projects'> {
   const projects = memberProjects(db, user, api, true);
   const removed = Object.keys(since).filter((p) => !projects.includes(p));
@@ -325,11 +339,17 @@ export function pull(
   for (const p of projects) cursors[p] = Math.max(0, Number(since[p]) || 0);
   if (!projects.length) return { records: [], cursors, more: false, removed, users: {} };
   const size = Math.min(Number(limit) || LIMITS.pullPage, LIMITS.pullPage);
+  const kinds =
+    api < 3
+      ? "AND r.kind IN ('note','vote','run','comment')"
+      : experts
+        ? ''
+        : "AND r.kind != 'expert'";
   // One query for every project: a table of (project, cursor) pairs, however many there are.
   const rows = db
     .prepare(
       `SELECT r.* FROM records r JOIN json_each(?) c ON c.key = r.project
-       WHERE r.seq > c.value ${api >= 3 ? '' : "AND r.kind IN ('note','vote','run','comment')"}
+       WHERE r.seq > c.value ${kinds}
        ORDER BY r.seq LIMIT ?`,
     )
     .all(JSON.stringify(cursors), size + 1) as Row[];

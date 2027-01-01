@@ -4,6 +4,7 @@
 // team-routes.ts): the app never imports the server's code.
 import type {
   Evidence,
+  ExpertRecord,
   ProgressResponse,
   TeamAgent,
   TeamWorkspace,
@@ -36,6 +37,22 @@ export interface Me {
     /** The linked account's login, once the server knows it (0.34). */
     login?: string;
   };
+  /** Where work starts from here (0.39): the id of one of this person's links (`LinkView.id`). Null: none chosen. */
+  defaultComputer: string | null;
+}
+/** One of your experts, as `GET /app/api/agents` lists it (0.39, experts.ts). */
+export interface AgentRow {
+  uid: string;
+  updated: number;
+  /** The name of the computer that made it, as it signed in. Null: not known here. */
+  computer: string | null;
+  data: ExpertRecord;
+}
+/** `GET /app/api/agents`: whether the server keeps experts yet, from when on (a time) while not, and yours. */
+export interface AgentsAnswer {
+  open: boolean;
+  from: number | null;
+  experts: AgentRow[];
 }
 export interface Person {
   id: string;

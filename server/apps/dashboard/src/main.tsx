@@ -16,6 +16,8 @@ import '../../../vendor/mypi-client/apps/web/src/project/project.css';
 import '../../../vendor/mypi-client/apps/web/src/people/people.css';
 // A team's board and a goal's page (0.36).
 import '../../../vendor/mypi-client/apps/web/src/board/board.css';
+// Agents: your experts of all your computers (0.39).
+import '../../../vendor/mypi-client/apps/web/src/agents/agents.css';
 import './layout.css';
 import './pages.css';
 // A team's results (0.37), on paper too.

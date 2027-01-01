@@ -268,7 +268,11 @@ describe.skipIf(!ready)('what a person does with goals on the dashboard', () => 
     await chrome.waitFor(says(line(inApi.n)));
     await online();
     await open(a.ann, `#/board/${inApi.id}`);
-    await press('Take it and start');
+    // One computer (0.39): the button names it.
+    const take = await chrome.waitFor<string>(
+      "[...document.querySelectorAll('main .board-buttons button')].map((b) => b.innerText.trim()).find((t) => t.startsWith('Take it and start on '))",
+    );
+    await press(take);
     await chrome.waitFor(
       `document.querySelector('.toast')?.innerText.includes('Your MyPi works on it on')`,
     );
@@ -287,7 +291,7 @@ describe.skipIf(!ready)('what a person does with goals on the dashboard', () => 
         await chrome.evaluate(`document.querySelector('.board-buttons button').disabled`),
       ).toBe(true);
       await chrome.evaluate(`document.querySelector('main .notice .board-tick input').click()`);
-      await press('Take it and start');
+      await press(take);
       await vi.waitFor(() =>
         expect(calls.filter(({ op }) => op === 'goals/start').at(-1)!.args).toMatchObject({
           id: other.id,

@@ -39,7 +39,9 @@ import {
   type Ctx,
   type Route,
 } from './ctx.js';
+import { DEFAULT_COMPUTER_ROUTES, defaultComputer, forgetGoneDefault } from './default-computer.js';
 import { EVIDENCE_VIEW_ROUTES, runCard } from './evidence-view.js';
+import { APP_EXPERT_ROUTES } from './experts.js';
 import { RESULT_ROUTES } from './results.js';
 import { RULE_WEEK_ROUTES } from './rule-weeks.js';
 import { CONTACT_ROUTES } from './contacts.js';
@@ -206,7 +208,7 @@ function deleteAccount(ctx: Ctx, user: Row) {
       .run(id, id);
     ctx.db
       .prepare(
-        "UPDATE users SET name = 'Former member', email = ?, password = NULL, disabled = 1 WHERE id = ?",
+        "UPDATE users SET name = 'Former member', email = ?, password = NULL, disabled = 1, default_link = NULL WHERE id = ?",
       )
       .run(`deleted-${id}`, id);
     told = [...new Set([...told, ...tellName(ctx.db, id)])];
@@ -250,6 +252,8 @@ export const APP_ROUTES: Route[] = [
         // Sign-in with GitHub (`enabled`, MyPi Cloud only), and the GitHub account this person
         // linked: whether linking is offered here, and the account's login once known (0.34).
         github: githubOfMe(ctx, me(call)),
+        // Where the dashboard starts work (0.39): one of this person's links, or null.
+        defaultComputer: defaultComputer(ctx.db, me(call)),
       };
     },
   },
@@ -707,6 +711,8 @@ export const APP_ROUTES: Route[] = [
         .run(me(call), call.params.device!).changes;
       if (!Number(changed)) fail(404, 'No such computer.');
       dropToken(ctx, call.params.device!);
+      // Its links went with it, and a default that named one of them.
+      forgetGoneDefault(ctx.db, me(call));
       return { ok: true };
     },
   },
@@ -882,6 +888,9 @@ export const APP_ROUTES: Route[] = [
   ...APP_THREAD_ROUTES,
   // A team's board (0.36).
   ...APP_GOAL_ROUTES,
+  // Your experts, and your default computer (0.39).
+  ...APP_EXPERT_ROUTES,
+  ...DEFAULT_COMPUTER_ROUTES,
   ...PEOPLE_ROUTES,
   // A team's measure of them (0.35): sums nobody can find a person in.
   ...THREAD_WEEK_ROUTES,

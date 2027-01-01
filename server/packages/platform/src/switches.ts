@@ -85,8 +85,8 @@ const privateOnes = (db: Db, user: string): { id: string; mark: string }[] =>
       .all(user) as Row[]
   ).map((p) => ({ id: String(p.id), mark: projectMark(user, String(p.remote)) }));
 /**
- * What a person's own project holds of these: the summaries of sessions there, and the notes they keep, by the project
- * that a record names, or by its own id (`records`).
+ * What a person's own project holds of these: the summaries of sessions there, the notes they keep and their experts (0.39),
+ * by the project that a record names, or by its own id (`records`).
  */
 function inMe(
   db: Db,
@@ -110,9 +110,9 @@ function inMe(
   return (
     db
       .prepare(
-        `SELECT r.rowid AS row, r.project, r.uid, r.version, r.seq, json_extract(r.data, '$.scope') AS scope
+        `SELECT r.rowid AS row, r.project, r.kind, r.uid, r.version, r.seq, json_extract(r.data, '$.scope') AS scope
          FROM projects p JOIN teams t ON t.id = p.team AND t.created_by = ? AND t.personal = 1
-         JOIN records r ON r.project = p.id AND r.kind IN ('note', 'summary') AND r.deleted = 0
+         JOIN records r ON r.project = p.id AND r.kind IN ('note', 'summary', 'expert') AND r.deleted = 0
          WHERE p.remote = 'me:'`,
       )
       .all(user) as Row[]
@@ -147,10 +147,11 @@ function clear(
   }
   for (const r of kept) {
     db.prepare('DELETE FROM notes_fts WHERE rowid = ?').run(Number(r.row));
-    db.prepare('DELETE FROM note_topics WHERE project = ? AND uid = ?').run(
-      String(r.project),
-      String(r.uid),
-    );
+    if (r.kind === 'note')
+      db.prepare('DELETE FROM note_topics WHERE project = ? AND uid = ?').run(
+        String(r.project),
+        String(r.uid),
+      );
     db.prepare('DELETE FROM records WHERE rowid = ?').run(Number(r.row));
   }
   const most = kept.reduce((top, r) => Math.max(top, Number(r.version)), 0);

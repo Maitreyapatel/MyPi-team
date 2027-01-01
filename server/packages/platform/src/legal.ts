@@ -73,7 +73,7 @@ const whoCard = ({ name, write }: About) =>
  * The day either page last changed in what it says. For a change that matters to people, write it at the
  * top of the page 14 days before it holds: both pages promise that.
  */
-export const CHANGED = '29 December 2026';
+export const CHANGED = '2 January 2027';
 const whoRunsIt = ({ name }: About) => (name ? esc(name) : 'The people who run this server');
 const writeTo = ({ write }: About) =>
   write
@@ -154,6 +154,23 @@ const comingSoon = () =>
     'A name is deleted after 3 days without a change.',
   ]);
 
+/**
+ * MyPi Cloud keeps people's experts (0.39, STEP2B A5, experts.ts) `from` this day, and none before. The page says so
+ * from `said`, at least 14 days before, as it promises. A team's own server has no private space for a person: it keeps
+ * none, and its page says so.
+ */
+export const EXPERTS_KEPT = { said: '2 January 2027', from: '16 January 2027' };
+const expertsSoon = () =>
+  card(`New from ${EXPERTS_KEPT.from}: your experts on all your computers`, [
+    'An expert is a topic of a project’s notes that MyPi proposed. Its summary goes to your agents once you say yes.',
+    'MyPi will keep your experts here, so that all your computers have them.',
+    'For each, it keeps its name, its summary of some of your notes, which notes those are, and your choices about it.',
+    'Your choices are whether you use it, a name of your own, and your own words about it.',
+    'An expert that rests on a note you kept to one computer stays on that computer.',
+    'Only you see them, never a team. The people who run this server can read them.',
+    'An expert goes when you delete it, or turn sync off for its project. All of them go with your account.',
+  ]);
+
 /** On MyPi Cloud (0.35.1): what an account begins with, and what someone writes through Reach out. */
 const newPeople = () =>
   card('When you make an account', [
@@ -183,6 +200,7 @@ const ownInShort = () =>
 export const privacy = (about: About) =>
   (about.cloud
     ? `<h1>Privacy</h1><p class="muted">Last changed ${CHANGED}.</p>` +
+      expertsSoon() +
       comingSoon() +
       inShort(about) +
       yourRights(about) +
@@ -246,6 +264,10 @@ export const privacy = (about: About) =>
     },
     'Topics: the names your computers give groups of notes. Only you see them.',
     {
+      cloud: `From ${EXPERTS_KEPT.from}, your experts: a name, a summary of some of your notes, which notes those are, and your choices about it. Only you see them.`,
+      own: null,
+    },
+    {
       cloud: 'Which of your computers added each note or summary. Only you see it.',
       own: 'Which of your computers added each note. Only you see it.',
     },
@@ -253,6 +275,7 @@ export const privacy = (about: About) =>
     'The GitHub account you link, if you link one: its number and login. The GitHub part below says more.',
     'Rules you add to a team from a GitHub review, as notes of yours. The GitHub part below says more.',
     'A label for each computer you sign in. For one that signs in with a code, also its network address, for about a day.',
+    'Which of your computers is your default, where the dashboard starts work. Only you see it.',
   ]) +
   '</div><div class="card"><b>What is never stored here</b>' +
   said(about, [
@@ -260,6 +283,10 @@ export const privacy = (about: About) =>
     {
       cloud: null,
       own: 'Notes about you, and summaries of your sessions. Your MyPi can use one to answer a teammate only when you send that answer, or where you allowed it.',
+    },
+    {
+      cloud: null,
+      own: 'Your experts: topics of your notes that you said yes to, with their summaries. Each stays on the computer that proposed it.',
     },
     'Your code. A research report, or an answer you send, can quote small pieces of it. An evidence card names changed files, never their content.',
     'Notes that seem to contain a key, a token or a password. They are stopped on your computer, and refused here.',
@@ -436,7 +463,7 @@ export const privacy = (about: About) =>
     'You, on all your computers.',
     {
       cloud:
-        'The members of a team, for the projects in that team and its handbook. Notes about you, session summaries, your topics and your computers’ names never go to a team.',
+        'The members of a team, for the projects in that team and its handbook. Notes about you, session summaries, your experts, your topics and your computers’ names never go to a team.',
       own: 'The members of a project, for that project, and of the team, for its handbook. Your topics and your computers’ names are only for you.',
     },
     'You and one teammate, for a thread. Your MyPi can use one to answer a teammate only when you send that answer, or where you allowed it.',

@@ -20,3 +20,9 @@ export const STEP_18 = [
   'table goal_numbers',
   'table goals',
 ];
+/**
+ * What step 19 adds (0.39, the default computer): a column of `users`, and no table. A table's words as they were before it,
+ * for the tests of older data.
+ */
+export const beforeStep19 = (name: string, sql: string | undefined) =>
+  name === 'table users' ? sql?.replace(', default_link TEXT)', ')') : sql;

@@ -28,7 +28,7 @@ import {
   type Cloud,
   type Person,
 } from '../helpers/cloud.js';
-import { STEP_18 } from '../helpers/steps.js';
+import { beforeStep19, STEP_18 } from '../helpers/steps.js';
 import { tempDir } from '../helpers/tmp.js';
 
 // `mypi cloud off` (0.35.8): the server holds the last word about a project for all of a person's computers. What is off
@@ -722,7 +722,7 @@ describe('data made by 0.35.5', () => {
         ].sort(),
       );
       for (const [name, sql] of was) {
-        const what = now.get(name)!;
+        const what = beforeStep19(name, now.get(name))!;
         if (name === 'table records') expect(what).toContain(' times TEXT,');
         expect(what.replace(' times TEXT,', ''), name).toBe(sql);
       }

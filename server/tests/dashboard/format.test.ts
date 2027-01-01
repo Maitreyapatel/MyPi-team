@@ -251,6 +251,15 @@ describe("Get started on the dashboard (0.32's three steps)", () => {
     expect(goal.commands).toHaveLength(1);
     expect(startsOn([computer('watch-only', ['today'])])).toBeNull();
     expect(startsOn([])).toBeNull();
+    // Your default first (0.39), when it can start the run; else the first that can.
+    const four = [
+      computer('watch-only', ['today']),
+      computer('half', ['today', 'research/goals']),
+      computer('laptop', ['today', 'research/goals', 'research/launch']),
+      computer('desktop', ['today', 'research/goals', 'research/launch']),
+    ];
+    expect(startsOn(four, 'desktop')).toEqual({ link: 'desktop', name: 'Test desktop' });
+    expect(startsOn(four, 'half')).toEqual({ link: 'laptop', name: 'Test laptop' });
   });
 
   it('a paired computer online opens its first-run page, before one this browser is not paired with', () => {

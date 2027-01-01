@@ -22,6 +22,7 @@ import { useEvery, useLoad } from '../hooks.js';
 import { useOpenable } from '../people/computers.js';
 import { EVERY } from '../people/model.js';
 import { hostFor, within } from '../sessions/fleet.js';
+import { StartMenu } from '../start/Start.js';
 import { useTodayState } from '../today/load.js';
 import type { ServerLive, ServerRuns } from '../work/rows.js';
 
@@ -105,22 +106,22 @@ export function StartRun({ goal, onDone }: { goal: GoalPage; onDone: () => void 
   }, [key, goal.id]);
   if (!places.length)
     return <CopyLine command={`mypi board take ${goal.n} --run`} where="in the project's folder" />;
-  const start = async ({ link, name, bare: asks }: Place) => {
+  // On your default computer first, or another from the menu (0.39); the first start asks.
+  const start = async ({ link, name }: { link: string; name: string }) => {
     const view = viewOf(link);
-    if (!view) return;
+    const place = places.find((p) => p.link === link);
+    if (!view || !place) return;
+    if (place.bare && !bare) throw new Error(`Say yes above to run it on ${name}.`);
     setBusy(link);
     try {
-      await within(hostFor(view).call('goals/start', startBody(goal, asks && bare)), 60_000);
+      await within(hostFor(view).call('goals/start', startBody(goal, place.bare && bare)), 60_000);
       toast(`Your MyPi works on it on ${name}.`);
       onDone();
-    } catch (error) {
-      toast(messageOf(error));
     } finally {
       setBusy('');
     }
   };
   const take = goal.can.includes('take');
-  const label = take ? 'Take it and start' : 'Start a run';
   return (
     <>
       {places
@@ -129,21 +130,15 @@ export function StartRun({ goal, onDone }: { goal: GoalPage; onDone: () => void 
           <Bare key={link} computer={name} on={bare} busy={!!busy} onChange={setBare} />
         ))}
       <div className="board-buttons">
-        {places.map((place, i) => (
-          <button
-            key={place.link}
-            className={take && !i ? 'primary' : undefined}
-            disabled={!!busy || (place.bare && !bare)}
-            onClick={() => void start(place)}
-          >
-            {busy === place.link
-              ? 'Starting…'
-              : places.length > 1
-                ? `${label} on ${place.name}`
-                : label}
-          </button>
-        ))}
-        {places.length === 1 && <span className="small muted">On {places[0]!.name}</span>}
+        <StartMenu
+          route="goals/start"
+          what={take ? 'Take it and start' : 'Start a run'}
+          primary={take}
+          // A teammate's command, with no sandbox there: nothing starts before the yes above.
+          disabled={!!busy || (!bare && places.length > 0 && places.every((place) => place.bare))}
+          only={places.map(({ link, name }) => ({ link, name }))}
+          onStart={start}
+        />
       </div>
     </>
   );

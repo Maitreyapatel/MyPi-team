@@ -21,6 +21,7 @@ import {
 } from '@mypi/protocol';
 import { audit, now, type Db, type Row } from './db.js';
 import { ApiError } from './ctx.js';
+import { forgetGoneDefault } from './default-computer.js';
 import { endStream, writeStream } from './streams.js';
 
 const fresh = (bytes = 16) => randomBytes(bytes).toString('base64url');
@@ -368,6 +369,7 @@ export class Links {
   remove(user: Row, token: Row, link: string) {
     this.own(user, token, link);
     this.db.prepare('DELETE FROM links WHERE id = ?').run(link);
+    forgetGoneDefault(this.db, String(user.id));
     this.endLink(link, 'This memory was unlinked.');
     return { ok: true };
   }

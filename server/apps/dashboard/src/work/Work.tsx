@@ -27,6 +27,7 @@ import { computerName } from '../shell.js';
 import { useTodayState } from '../today/load.js';
 import type { LiveCard, Me, ProjectDetail, RunView } from '../types.js';
 import { ErrorNote, Waiting } from '../ui.js';
+import { StartSession } from './StartSession.js';
 import {
   computerRows,
   computerScopes,
@@ -168,17 +169,15 @@ export function FleetNote({ rows }: { rows: FleetRow[] | null }) {
 /** Start a run or a session on a computer that offers it from here; with several, each names it. */
 function StartLinks({ rows }: { rows: FleetRow[] | null }) {
   const ready = (rows ?? []).filter((r) => r.state === 'ok');
+  // A session starts with Start a session (0.39), on your default computer; a run on its computer's page.
   const links = ready.flatMap((r) => [
-    ...(r.view.ops.includes('sessions/new')
-      ? [{ label: 'New session', hash: '#/sessions/new', run: false, r }]
-      : []),
     ...(r.view.ops.includes('research/launch')
       ? [{ label: 'New run', hash: '#/research/new', run: true, r }]
       : []),
   ]);
   if (!links.length) return null;
   return (
-    <span className="work-start">
+    <>
       {links.map((link) => (
         <a
           key={`${link.r.view.id}${link.hash}`}
@@ -188,7 +187,7 @@ function StartLinks({ rows }: { rows: FleetRow[] | null }) {
           {ready.length > 1 ? `${link.label} on ${computerName(link.r.view)}` : link.label}
         </a>
       ))}
-    </span>
+    </>
   );
 }
 /** The list and its filters, with what is said when it is empty. */
@@ -246,6 +245,7 @@ export function WorkPage({ route }: { route: Extract<Route, { page: 'work' }> })
   const asks = asksComputers(me);
   const { page: _page, ...choice } = route;
   const head = HEAD[choice.kind ?? ''] ?? 'Work';
+  const [starting, setStarting] = useState(false);
   useTitle(head);
   const runs = useLoad(() => api.get<ServerRuns>('runs'), 'work-runs');
   // Runs at work live in the server's memory; ask again now and then while the page is open.
@@ -263,8 +263,16 @@ export function WorkPage({ route }: { route: Extract<Route, { page: 'work' }> })
       {/* The client's markup, but not its `.row`: here that is a list's row, with a line under it. */}
       <header className="work-head">
         <h1>{head}</h1>
-        <StartLinks rows={fleet.rows} />
+        <span className="work-start">
+          {!starting && (
+            <button type="button" onClick={() => setStarting(true)}>
+              Start a session…
+            </button>
+          )}
+          <StartLinks rows={fleet.rows} />
+        </span>
       </header>
+      {starting && <StartSession onClose={() => setStarting(false)} />}
       {!runs.data ? (
         <Waiting error={runs.error} retry={() => void runs.reload()} />
       ) : (

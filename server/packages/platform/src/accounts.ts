@@ -40,7 +40,7 @@ export function forgetAccount(db: Db, id: string) {
     db.prepare('DELETE FROM teams WHERE id = ?').run(String(team.id));
   }
   db.prepare(
-    "UPDATE users SET name = 'Former member', email = ?, password = NULL, disabled = 1 WHERE id = ?",
+    "UPDATE users SET name = 'Former member', email = ?, password = NULL, disabled = 1, default_link = NULL WHERE id = ?",
   ).run(`deleted-${id}`, id);
   tellName(db, id);
   for (const table of [

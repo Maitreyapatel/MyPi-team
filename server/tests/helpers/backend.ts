@@ -37,8 +37,8 @@ const topics = (server: Pick<Server, 'ctx'>) => (token: string, project: string)
   );
 /** Cloud mode: accounts with a private workspace, made directly (sign-up pages have their own tests). */
 async function cloudBackend(dir: string, name: string) {
-  // Names of files are taken from the first day on (0.36): the client's tests are not about the day.
-  const server = await cloudServer(dir, { name, filesFrom: 0 });
+  // Names of files (0.36) and experts (0.39) are taken from the first day on: the client's tests are not about the day.
+  const server = await cloudServer(dir, { name, filesFrom: 0, expertsFrom: 0 });
   const { ctx } = server;
   return {
     base: server.base,

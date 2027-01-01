@@ -9,7 +9,8 @@ import { api, part } from './api.js';
 import { allTrusted, forgetBrowser, type Trusted } from './computer/keys.js';
 import { setupCommands } from './format.js';
 import { useAction, useApp, useLoad } from './hooks.js';
-import { deviceName } from './shell.js';
+import { computerName, deviceName } from './shell.js';
+import { useMakeDefault } from './start/Start.js';
 import type { Device } from './types.js';
 import { Ago, ConfirmButton, CopyField, ErrorNote, Section, Waiting } from './ui.js';
 
@@ -20,6 +21,10 @@ const olderThan017 = (client: string | null) => {
   return !client || (!!m && Number(m[1]) === 0 && Number(m[2]) < 17);
 };
 function Memory({ view, paired }: { view: LinkView; paired: boolean }) {
+  const { me } = useApp();
+  const makeDefault = useMakeDefault();
+  // Where MyPi Cloud starts work (0.39): one of them, for every browser of yours.
+  const isDefault = me.defaultComputer === view.id;
   return (
     <li className="row">
       <span className="row-main">
@@ -36,9 +41,18 @@ function Memory({ view, paired }: { view: LinkView; paired: boolean }) {
             </>
           )}
           {view.mode === 'view' && ' · viewing only'}
+          {isDefault && ' · your default, where work starts'}
         </span>
       </span>
       <span className="row-side">
+        {!isDefault && view.mode !== 'off' && (
+          <button
+            className="small link"
+            onClick={() => void makeDefault({ link: view.id, name: computerName(view) })}
+          >
+            Make default
+          </button>
+        )}
         {view.mode === 'off' ? (
           <span className="small muted">
             Off. Turn it on there: <code>mypi remote on</code>

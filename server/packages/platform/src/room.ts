@@ -11,6 +11,7 @@ import { statSync } from 'node:fs';
 import type { PushOp } from '@mypi/protocol';
 import { ApiError, type Ctx } from './ctx.js';
 import { now, type Db, type Row } from './db.js';
+import { notYet } from './experts.js';
 import { freeBytes } from './lib.js';
 import { push, Refused } from './records.js';
 
@@ -187,7 +188,7 @@ export function pushWithin(ctx: Ctx, user: Row, ops: PushOp[], device: string | 
   const takes = (op: PushOp) => op?.deleted === true;
   const adding = ops.reduce((sum, op) => sum + (takes(op) ? 0 : costOf(op?.patch)), 0);
   const refusal = adding ? noRoom(ctx, user, adding) : null;
-  const done = push(ctx.db, me, refusal ? ops.filter(takes) : ops, device);
+  const done = push(ctx.db, me, refusal ? ops.filter(takes) : ops, device, notYet(ctx));
   for (const project of done.changed) ctx.live.send(project, 'nudge');
   trimAnswers(ctx.db, me, done.kept + ops.length * ROOM.row);
   ctx.days.add(`sent:${me}`, done.bytes);

@@ -209,6 +209,32 @@ describe('People in the rail', () => {
     expect(cloudFrame(mine, [], 'L1').board).toBe('/app#/board');
   });
 
+  it('0.39: Agents is a place of its own, for everybody, and a computer’s page leads to it', () => {
+    const more = (who: Me, route: Route, here?: string) =>
+      cloudModel({
+        me: who,
+        views: [],
+        projects: null,
+        today: null,
+        route,
+        ...(here ? { here } : {}),
+      }).places.more;
+    expect(more(me({ personal: true }), { page: 'home' })?.[0]).toEqual({
+      label: 'Agents',
+      href: '#/agents',
+    });
+    for (const route of [
+      { page: 'agents', project: null },
+      { page: 'expert', uid: 'x_1' },
+    ] as const)
+      expect(more(me({ personal: true }), route)?.[0]).toEqual({
+        label: 'Agents',
+        href: '#/agents',
+        current: true,
+      });
+    expect(cloudFrame(me({ personal: true }), [], 'L1').agents).toBe('/app#/agents');
+  });
+
   it('leads to the dashboard from a computer’s page, as Team does', () => {
     const mine = me({ personal: false });
     expect(people(mine, { page: 'missing' }, 'L1')?.href).toBe('/app#/people');

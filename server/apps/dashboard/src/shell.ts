@@ -69,6 +69,8 @@ export function cloudFrame(me: Me | null, views: LinkView[], here: string): Shel
     people: app(to.people()),
     // And so is the board (0.36). A goal that an agent proposed on that computer is on its own page of it.
     board: app(to.board()),
+    // And your experts, of all your computers (0.39).
+    agents: app(to.agents()),
     team: app(to.teams()),
     docs: '/docs',
   };
@@ -158,6 +160,8 @@ export function cloudModel({ me, views, projects, today, route, here }: CloudPar
       },
       knowledge: { href: at(to.memory()) },
       more: [
+        // Your experts of all your computers (0.39), as Agents is on a computer's page.
+        link('Agents', at(to.agents()), page === 'agents' || page === 'expert'),
         // What the team finished (0.37): none for someone in no team.
         ...(inTeam ? [link('Results', at(to.results()), page === 'results')] : []),
         link('Search', at(to.search()), page === 'search'),

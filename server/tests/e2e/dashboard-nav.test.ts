@@ -64,6 +64,7 @@ describe.skipIf(!ready)("the dashboard's shell and pages", () => {
       'Work',
       'Research runs',
       'Knowledge',
+      'Agents',
       'Search',
     ]);
     expect(await links('.shell-side .shell-foot a')).toEqual(['Teams', 'Help', 'Ann']);
@@ -96,6 +97,10 @@ describe.skipIf(!ready)("the dashboard's shell and pages", () => {
     await chrome.waitFor("document.querySelector('main h1')?.innerText === 'Sessions'");
     await click('.shell-side nav[aria-label="Places"] a', 'Knowledge');
     await chrome.waitFor("document.querySelector('main h1')?.innerText === 'Knowledge'");
+    // Agents (0.39): a place of its own, as Work and Knowledge are.
+    await click('.shell-side nav[aria-label="Places"] a', 'Agents');
+    await chrome.waitFor("document.querySelector('main h1')?.innerText === 'Agents'");
+    expect(await chrome.evaluate<string>('location.hash')).toBe('#/agents');
     await click('.shell-side nav[aria-label="Places"] a', 'Search');
     await chrome.waitFor("!!document.querySelector('main form[role=search] input')");
     // The next test starts on Teams.

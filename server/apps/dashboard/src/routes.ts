@@ -84,6 +84,10 @@ export type Route =
   | { page: 'person'; person: string }
   | { page: 'thread'; thread: string }
   | { page: 'your-mypi' }
+  /** Your experts (0.39), of all your computers; of one project when `project` names its key. */
+  | { page: 'agents'; project: string | null }
+  /** One expert that the server keeps, by its record's uid. */
+  | { page: 'expert'; uid: string }
   | { page: 'search'; q: string }
   | { page: 'account'; tab: AccountTab }
   | { page: 'operator' }
@@ -220,6 +224,11 @@ export function parseRoute(hash: string): Route {
   if (first === 'threads' && parts.length <= 2)
     return second ? { page: 'thread', thread: second } : { page: 'people' };
   if (first === 'you' && second === 'agent' && parts.length <= 3) return { page: 'your-mypi' };
+  // Agents (0.39), at the client's addresses: one expert by its record's uid, never a number of one computer.
+  if (first === 'agents' && parts.length <= 2) {
+    if (second) return /^x_/.test(second) ? { page: 'expert', uid: second } : MISSING;
+    return { page: 'agents', project: query.get('project') || null };
+  }
   // The board (0.36), at the client's addresses. A goal's id begins with `g_`, so it is neither of the two words.
   if (first === 'board' && parts.length <= 2) {
     if (!second) return { page: 'board' };
@@ -357,6 +366,9 @@ export const to = {
   team: (team: string, tab: TeamTab = 'projects') =>
     tab === 'projects' ? `#/t/${seg(team)}` : `#/t/${seg(team)}/${tab}`,
   people: () => '#/people',
+  /** Your experts (0.39), of one project when given its key, and one of them. */
+  agents: (project?: string | null) => withQuery('#/agents', { project: project ?? undefined }),
+  expert: (uid: string) => `#/agents/${seg(uid)}`,
   person: (id: string) => `#/people/${seg(id)}`,
   thread: (id: string) => `#/threads/${seg(id)}`,
   yourMyPi: () => '#/you/agent',
@@ -415,6 +427,10 @@ export function href(route: Route): string {
       return to.thread(route.thread);
     case 'your-mypi':
       return to.yourMyPi();
+    case 'agents':
+      return to.agents(route.project);
+    case 'expert':
+      return to.expert(route.uid);
     case 'search':
       return to.search(route.q);
     case 'account':

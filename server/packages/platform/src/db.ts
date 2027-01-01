@@ -542,6 +542,10 @@ const STEPS: ((db: Db) => void)[] = [
         goal TEXT, PRIMARY KEY(project, user, path));
       CREATE INDEX file_touches_user ON file_touches(user);
       CREATE INDEX file_touches_at ON file_touches(at);`),
+  // 0.39: your default computer (STEP2B A6, additive: a nullable column). `users.default_link` is the id of one of this
+  // person's links (remote use), where the dashboard starts work unless they pick another. Only they read it. It is
+  // cleared when that link goes (default-computer.ts). Experts need no step: they are records of kind `expert`.
+  (db) => db.exec('ALTER TABLE users ADD COLUMN default_link TEXT'),
 ];
 /** Steps that rebuild tables: foreign keys off before them, a foreign-key check inside. */
 const REBUILDS = new Set([1]);

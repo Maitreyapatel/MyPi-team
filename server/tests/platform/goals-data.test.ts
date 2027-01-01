@@ -12,7 +12,7 @@ import { snapshot } from '../../packages/platform/src/lib.js';
 import { storedBy } from '../../packages/platform/src/room.js';
 import { cloudServer, type Cloud } from '../helpers/cloud.js';
 import { board } from '../helpers/goals.js';
-import { STEP_18 } from '../helpers/steps.js';
+import { beforeStep19, STEP_18 } from '../helpers/steps.js';
 import { acme, type Acme } from '../helpers/threads.js';
 import { tempDir } from '../helpers/tmp.js';
 
@@ -33,7 +33,7 @@ const shape = (db: DatabaseSync) =>
     ).map((row) => [`${row.type} ${row.name}`, row.sql]),
   );
 
-it('data of 0.35.8 gets new tables and nothing else: 0.35.8 still runs on it', () => {
+it('data of 0.35.8 gets new tables and a column and nothing else: 0.35.8 still runs on it', () => {
   const fixture = fileURLToPath(new URL('../fixtures/server-0.35.8.sqlite', import.meta.url));
   const data = join(dir.path, 'old');
   mkdirSync(data, { recursive: true });
@@ -48,7 +48,8 @@ it('data of 0.35.8 gets new tables and nothing else: 0.35.8 still runs on it', (
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_VERSION });
     const now = shape(db);
     expect([...now.keys()].filter((name) => !was.has(name)).sort()).toEqual(STEP_18);
-    for (const [name, sql] of was) expect(now.get(name), name).toBe(sql);
+    for (const [name, sql] of was) expect(beforeStep19(name, now.get(name)), name).toBe(sql);
+    expect(now.get('table users')).toContain(', default_link TEXT)');
     expect(db.prepare('SELECT * FROM records').all()).toEqual(records);
     expect(SCHEMA_COMPAT).toBe(2);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);

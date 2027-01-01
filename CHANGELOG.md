@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0
+
+- **Agents is a place of its own,** beside Work and Knowledge, with the experts of your computers that are on. A computer's page leads
+  there.
+- **Start on your default computer:** a session with an expert, a session from Work, a run from the board and Get started's goal. The
+  first start asks which one.
+- **Experts stay on each computer:** a team's own server has no private space for them, so it keeps none.
+- The data moves to step 19, by itself at the first start: one new field, each person's default computer. A copy is made before.
+
 ## 0.38.0
 
 - **A computer's page has Agents:** Your MyPi and the experts of that computer, for one with MyPi 0.38. An older one says it does

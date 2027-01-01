@@ -33,13 +33,16 @@ export interface GoalPlace {
 }
 
 /**
- * The computer whose first-run page Get started opens: the first online computer, in Today's order,
- * that lets this browser measure goals and start a run (the routes the client's `#/start` needs).
+ * The computer whose first-run page Get started opens: your default when it can (0.39), else the first online computer,
+ * in Today's order, that lets this browser measure goals and start a run (the routes the client's `#/start` needs).
  */
 export function startsOn(
   computers: Pick<ComputerToday, 'link' | 'name' | 'can'>[],
+  defaultLink: string | null = null,
 ): GoalPlace | null {
-  const found = computers.find((c) => START_ROUTES.every((route) => c.can(route)));
+  const can = (c: Pick<ComputerToday, 'can'>) => START_ROUTES.every((route) => c.can(route));
+  const found =
+    computers.find((c) => c.link === defaultLink && can(c)) ?? computers.find((c) => can(c));
   return found ? { link: found.link, name: found.name } : null;
 }
 /**

@@ -79,6 +79,24 @@ describe('dashboard routes', () => {
     expect(parseRoute('#/operator')).toEqual({ page: 'operator' });
   });
 
+  it('0.39: Agents, one project’s experts and one expert, at the client’s addresses', () => {
+    expect(parseRoute('#/agents')).toEqual({ page: 'agents', project: null });
+    expect(parseRoute('#/agents?project=p_1')).toEqual({ page: 'agents', project: 'p_1' });
+    expect(parseRoute('#/agents/x_0a1b2c3d4e5f6a7b')).toEqual({
+      page: 'expert',
+      uid: 'x_0a1b2c3d4e5f6a7b',
+    });
+    // A number is one computer's own: it opens on that computer's page, never here.
+    for (const hash of ['#/agents/12', '#/agents/x_1/more'])
+      expect(parseRoute(hash)).toEqual({ page: 'missing' });
+    for (const route of [
+      { page: 'agents', project: null },
+      { page: 'agents', project: 'p_1/2' },
+      { page: 'expert', uid: 'x_1' },
+    ] as const)
+      expect(parseRoute(href(route))).toEqual(route);
+  });
+
   it('0.35: People, a teammate, a thread and Your MyPi, at the client’s addresses', () => {
     expect(parseRoute('#/people')).toEqual({ page: 'people' });
     expect(parseRoute('#/people/u_ben')).toEqual({ page: 'person', person: 'u_ben' });

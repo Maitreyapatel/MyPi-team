@@ -131,6 +131,8 @@ describe('data made by earlier releases', () => {
       // size of its own.
       expect(one(db, 'SELECT COUNT(*) FROM contacts')).toBe(0);
       expect(one(db, 'SELECT COUNT(*) FROM teams WHERE people_max IS NOT NULL')).toBe(0);
+      // 0.39 added a column (additive too): nobody has a default computer yet.
+      expect(one(db, 'SELECT COUNT(*) FROM users WHERE default_link IS NOT NULL')).toBe(0);
       db.close();
       expect(lastCopyBefore(data)).toMatch(new RegExp(`server-before-v${schema}-`));
     },

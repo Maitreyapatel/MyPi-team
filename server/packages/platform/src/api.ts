@@ -42,6 +42,8 @@ import { getMeta, memberProjects, settings, type Row } from './db.js';
 import { LINK_ROUTES } from './link-routes.js';
 import { PROGRESS_ROUTES } from './progress.js';
 import { TOPIC_ROUTES } from './memory.js';
+import { forgetGoneDefault } from './default-computer.js';
+import { EXPERT_ROUTES, expertsOpen } from './experts.js';
 import { filesOpen } from './goal-files.js';
 import { GOAL_ROUTES } from './goals.js';
 import { NOTE_USE_ROUTES } from './note-use.js';
@@ -162,6 +164,8 @@ export const ROUTES: Route[] = [
         ...(filesOpen(ctx) ? ['files'] : []),
         // 0.37: the dashboard has a page of what a team finished (results.ts), where a dashboard is served at all.
         ...(ctx.assets ? ['results'] : []),
+        // 0.39: your experts on all your computers (experts.ts), in your `me:` project, from the day they are kept.
+        ...(ctx.mode === 'cloud' && expertsOpen(ctx) ? ['experts'] : []),
       ],
     }),
   },
@@ -268,12 +272,15 @@ export const ROUTES: Route[] = [
       if (body.all) {
         endSignIns(ctx.db, me);
         dropUser(ctx, me);
+        forgetGoneDefault(ctx.db, me);
         return { ok: true };
       }
       const id = String(body.id ?? token.id);
       // Only this person's own tokens: another person's streams stay open.
       const gone = ctx.db.prepare('DELETE FROM tokens WHERE user = ? AND id = ?').run(me, id);
       if (gone.changes) dropToken(ctx, id);
+      // Its links went with it, and a default that named one of them (0.39).
+      forgetGoneDefault(ctx.db, me);
       return { ok: true };
     },
   },
@@ -300,6 +307,7 @@ export const ROUTES: Route[] = [
   ...NOTE_USE_ROUTES,
   ...THREAD_ROUTES,
   ...GOAL_ROUTES,
+  ...EXPERT_ROUTES,
   {
     method: 'POST',
     path: 'push',
@@ -327,6 +335,7 @@ export const ROUTES: Route[] = [
         Number(query.get('limit') ?? 500),
         api ?? 1,
         query.get('times') === '1',
+        query.get('experts') === '1' && expertsOpen(ctx),
       );
       return {
         ...page,

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Shell } from '../../../vendor/mypi-client/apps/web/src/shell/Shell.js';
 import { ToastHost } from '../../../vendor/mypi-client/apps/web/src/ui/Toast.js';
 import { Account } from './Account.js';
+import { AgentsPage, ExpertPage } from './agents/Agents.js';
 import { api, onServerUpdate } from './api.js';
 import { BoardPage } from './board/Board.js';
 import { ResultsPage } from './results/Results.js';
@@ -80,6 +81,10 @@ function Page({ route }: { route: Route }) {
       return <ThreadPage key={route.thread} id={route.thread} />;
     case 'your-mypi':
       return <YourMyPiPage />;
+    case 'agents':
+      return <AgentsPage key={route.project ?? ''} project={route.project} />;
+    case 'expert':
+      return <ExpertPage key={route.uid} uid={route.uid} />;
     case 'search':
       return <Search q={route.q} />;
     case 'account':
@@ -117,6 +122,8 @@ const place = (route: Route) => {
       return `goal/${route.goal}`;
     case 'results':
       return `results/${route.team ?? ''}`;
+    case 'expert':
+      return `agents/${route.uid}`;
     default:
       return route.page;
   }
@@ -125,7 +132,7 @@ const place = (route: Route) => {
 /** The page in the shell, with Today's data for both. */
 function Framed({ route }: { route: Route }) {
   const { me } = useApp();
-  const today = useToday(me.user.id);
+  const today = useToday(me.user.id, me.defaultComputer ?? null);
   const projects = useLoad(
     () => api.get<{ projects: { id: string; name: string }[] }>('projects').then((r) => r.projects),
     `rail-projects:${me.teams.map((t) => t.id).join(',')}`,

@@ -684,6 +684,31 @@ Leaving a project frees what somebody had there, and an account that is deleted 
 restore takes no name of a file and gives no yes back that was taken back since. Goals' change numbers jump ahead, as
 threads' do.
 
+## Experts on all your computers (0.39)
+
+An expert is a topic of a project's notes that its person said yes to (STEP2B; ADR 0016 in the app). From 0.39 it is a record of kind
+`expert` in its person's own `me:` project, so all their computers and the dashboard have it. Never in a team's project: `mergeOp`
+refuses that, as it refuses a summary there. `experts.ts` holds the rest.
+
+- **The day.** MyPi Cloud keeps none before `EXPERTS_KEPT.from` in `legal.ts`, 14 days after the privacy page said so
+  (`ctx.expertsFrom`). Before it, a push of one is refused with the date, and that answer is not kept, so the op may come again.
+  The feature `experts` is listed from then, on MyPi Cloud only: a team's own server has no `me:` project for anybody.
+- **Two parts.** What its computer wrote (`writtenAt`) and what its person chose (`chosenAt`). Of each, the newer one counts.
+- **Pull.** `GET /v1/pull?experts=1` brings them. Without it, a page leaves them out, and its cursors still go past them: an app
+  before 0.39 gets exactly what it got. `GET /v1/experts` gives a computer all of its person's at once, the deleted ones too.
+- **The dashboard** (`GET /app/api/agents?project=KEY`, `POST /app/api/agents/:uid`) lists its person's live experts and changes
+  the chosen part only, through `webPush`, with a `chosenAt` later than the one before. A new name may not be an `@name` that
+  another expert of the project is shown with. `slugOf` is a copy of the app's.
+- **Turning sync off for a project** takes its experts from here, with its summaries and kept notes (`switches.ts`).
+- **Your default computer** (`users.default_link`, step 19, additive): one of your links, where the dashboard starts work
+  (`PUT /app/api/me/default-computer`, `defaultComputer` in `GET /app/api/me`). It is forgotten when that link goes.
+- **Agents in the rail** (`src/agents/`): the server's experts, then those of computers that are on through the relay
+  (`experts {every:true}`), each once by its uid. A computer's own expert that never went (before the day, kept there,
+  sync off) opens on that computer's page. Projects are matched with Work's maps (`scopesOf`, `computerScopes`).
+- **Starts** (`src/start/`): `planStart` puts the default first; with none and several computers, the first start asks.
+  Agents, Work's **Start a session**, the board's `StartRun` and `startsOn` of Get started use it. A session finds its
+  folder by the project's key in `sessions/projects` (an optional `key` since app 0.39).
+
 ## Team rules on the dashboard
 
 A convention in a team's project or handbook is a "team rule" on screen (0.34, STEP2 R6, R12);

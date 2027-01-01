@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDb } from '@mypi/platform';
 import { SCHEMA_COMPAT, SCHEMA_VERSION } from '../../packages/platform/src/db.js';
-import { STEP_18 } from '../helpers/steps.js';
+import { beforeStep19, STEP_18 } from '../helpers/steps.js';
 import { tempDir } from '../helpers/tmp.js';
 
 // Schema step 15 (0.35.1) on data that 0.35.0 itself wrote: it only adds, so 0.35.0 still runs on it and
@@ -87,8 +87,10 @@ describe('data made by 0.35.0', () => {
       const gone = [...was.keys()].filter((name) => !now.has(name));
       expect(gone).toEqual([]);
       const changed = [...was].filter(([name, sql]) => now.get(name) !== sql).map(([name]) => name);
-      // Two tables have a column more, which may be empty: 0.35.0 names the columns it writes.
-      expect(changed.sort()).toEqual(['table records', 'table teams']);
+      // Three tables have a column more, which may be empty: 0.35.0 names the columns it writes. Step 19 (0.39) adds
+      // `users.default_link`.
+      expect(changed.sort()).toEqual(['table records', 'table teams', 'table users']);
+      expect(beforeStep19('table users', now.get('table users'))).toBe(was.get('table users'));
       expect(now.get('table teams')).toContain('people_max INTEGER');
       // Step 17 (0.35.8).
       const records = now.get('table records')!;

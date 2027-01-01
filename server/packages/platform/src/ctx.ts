@@ -62,6 +62,8 @@ export interface Ctx {
   work: Work;
   /** From when on names of files may come here (goal-files.ts). */
   filesFrom: number;
+  /** From when on this server keeps people's experts (0.39, experts.ts). */
+  expertsFrom: number;
   /** Bytes still free where the data is (room.ts). */
   free: () => number;
 }

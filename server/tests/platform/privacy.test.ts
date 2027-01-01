@@ -21,6 +21,7 @@ import { ABOUT } from '../../packages/platform/src/about.js';
 import { CONTACT } from '../../packages/platform/src/contacts.js';
 import {
   CHANGED,
+  EXPERTS_KEPT,
   FILE_NAMES,
   privacy as privacyOf,
   terms as termsOf,
@@ -521,6 +522,56 @@ describe('the front door of MyPi Cloud (0.35.1)', () => {
     expect(days).toBeGreaterThanOrEqual(14);
     // Who runs a server for their own team tells them.
     expect(privacyOf({ ...about, cloud: false })).not.toContain('New from');
+  });
+
+  it('say at the top, 14 days before, that your experts will be kept here, and what of them (0.39)', () => {
+    const about = { cloud: true, name: 'Acme', write: null };
+    const page = read(privacyOf(about));
+    const notice = page.indexOf(
+      `New from ${EXPERTS_KEPT.from}: your experts on all your computers`,
+    );
+    expect(notice).toBeGreaterThan(0);
+    expect(notice).toBeLessThan(page.indexOf('In short'));
+    for (const sentence of [
+      'For each, it keeps its name, its summary of some of your notes, which notes those are, and your choices about it.',
+      'Only you see them, never a team. The people who run this server can read them.',
+      'An expert goes when you delete it, or turn sync off for its project. All of them go with your account.',
+      'An expert that rests on a note you kept to one computer stays on that computer.',
+      `From ${EXPERTS_KEPT.from}, your experts:`,
+      'Notes about you, session summaries, your experts, your topics and your computers’ names never go to a team.',
+    ])
+      expect(page).toContain(sentence);
+    const days = (Date.parse(EXPERTS_KEPT.from) - Date.parse(EXPERTS_KEPT.said)) / 86_400_000;
+    expect(days).toBeGreaterThanOrEqual(14);
+    // The page changed that day, and says so at its top.
+    expect(CHANGED).toBe(EXPERTS_KEPT.said);
+    // A team's own server has no private space for anyone: it keeps none, and says so.
+    const own = read(privacyOf({ ...about, cloud: false }));
+    expect(own).not.toContain('New from');
+    expect(own).toContain('Your experts: topics of your notes that you said yes to');
+    expect(own).toContain('Each stays on the computer that proposed it.');
+  });
+
+  it('say that your default computer is kept, as the table holds it (0.39)', async () => {
+    for (const cloud of [true, false])
+      expect(read(privacyOf({ cloud, name: 'Acme', write: null }))).toContain(
+        'Which of your computers is your default, where the dashboard starts work. Only you see it.',
+      );
+    const dir = await tempDir();
+    const db = openDb(dir.path);
+    try {
+      // A column more is a sentence more on that page.
+      expect(
+        (db.prepare('PRAGMA table_info(users)').all() as { name: string }[])
+          .map(({ name }) => name)
+          .join(' '),
+      ).toBe(
+        'id email name password admin disabled failures locked_until created operator default_link',
+      );
+    } finally {
+      db.close();
+      await dir.cleanup();
+    }
   });
 
   it('say what a team’s board keeps, as its tables hold it (0.36)', async () => {

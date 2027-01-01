@@ -19,6 +19,7 @@ import { sendJson, UserError } from './lib.js';
 import { Links } from './links.js';
 import { Live } from './live.js';
 import { handlePage } from './pages.js';
+import { expertsFrom } from './experts.js';
 import { filesFrom } from './goal-files.js';
 import { goalsFollowPulls } from './goal-pulls.js';
 import { forgetLeftGoals } from './goal-store.js';
@@ -72,6 +73,8 @@ export interface PlatformOptions {
   remote?: boolean | undefined;
   /** From when on names of files may come here, in ms (default: the day the privacy page names, on MyPi Cloud). */
   filesFrom?: number | undefined;
+  /** From when on people's experts are kept here, in ms (default: the day the privacy page names, on MyPi Cloud). */
+  expertsFrom?: number | undefined;
 }
 /** An https address made of letters, digits, dots, dashes and slashes: nothing a shell reads. */
 export const installUrlOk = (url: string) =>
@@ -152,6 +155,7 @@ export function createPlatform(options: PlatformOptions) {
     days: new DayCounts(),
     work: new Work(),
     filesFrom: options.filesFrom ?? filesFrom(mode),
+    expertsFrom: options.expertsFrom ?? expertsFrom(mode),
     free: freeOn(options.dir ?? null),
   };
   // What a person changes in a day is counted as it is logged (share.ts).

@@ -66,6 +66,8 @@ export interface ServerOptions {
   remote?: boolean | undefined;
   /** From when on names of files may come here, in ms (platform.ts says the default). */
   filesFrom?: number;
+  /** From when on people's experts are kept here, in ms (platform.ts says the default). */
+  expertsFrom?: number;
 }
 /** The last daily copy to one folder: when it worked, or when and why it failed. */
 export interface BackupState {
@@ -116,6 +118,7 @@ export async function startServer(options: ServerOptions) {
     oldestApi: options.oldestApi,
     remote: options.remote,
     filesFrom: options.filesFrom,
+    expertsFrom: options.expertsFrom,
   });
   const { ctx, handler } = platform;
   let closing = false;

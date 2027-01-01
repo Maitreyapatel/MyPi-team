@@ -127,6 +127,8 @@ describe('a new person', () => {
       ...(server.ctx.filesFrom <= Date.now() ? ['files'] : []),
       // 0.37: the page of what a team finished.
       'results',
+      // 0.39: your experts, from the day that the privacy page names.
+      ...(server.ctx.expertsFrom <= Date.now() ? ['experts'] : []),
     ]);
   });
 

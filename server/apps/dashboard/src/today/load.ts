@@ -80,7 +80,8 @@ async function ask(
     return { silent: name };
   }
 }
-export function useToday(me: string): TodayState {
+/** `defaultLink`: your default computer (0.39), where Get started opens first. */
+export function useToday(me: string, defaultLink: string | null = null): TodayState {
   const [state, setState] = useState<Omit<TodayState, 'reload' | 'hide'>>({
     merged: null,
     recent: [],
@@ -118,14 +119,14 @@ export function useToday(me: string): TodayState {
         merged,
         recent: cloud.recent,
         views,
-        startOn: startsOn(computers) ?? pairsFor(views, pairs),
+        startOn: startsOn(computers, defaultLink) ?? pairsFor(views, pairs),
         error: '',
         at: Date.now(),
       });
     } catch (error) {
       if (mine === turn.current) setState((was) => ({ ...was, error: messageOf(error) }));
     }
-  }, [me]);
+  }, [me, defaultLink]);
   useEffect(() => {
     void reload();
     let soon: ReturnType<typeof setTimeout> | undefined;

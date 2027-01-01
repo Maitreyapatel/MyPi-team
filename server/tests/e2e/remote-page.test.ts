@@ -129,12 +129,16 @@ describe.skipIf(!ready)("a computer's page in the cloud", () => {
     expect(chrome.errors).toEqual([]);
   }, 60_000);
 
-  it("opens the computer's Agents from its rail: Your MyPi, then its experts (0.38)", async () => {
+  it("leads from the computer's rail to the central Agents, with Your MyPi and its experts (0.39)", async () => {
     const chrome = browsers[0]!;
+    const page = await chrome.evaluate<string>("location.href.split('#')[0]");
     await chrome.evaluate(
       `[...document.querySelectorAll('.shell-side a')].find((a) => a.innerText.split('\\n')[0].trim() === 'Agents').click()`,
     );
     await chrome.waitFor("document.querySelector('main h1')?.innerText === 'Agents'");
+    // The cloud's own page, as People and Board are (0.39), not one inside the computer's.
+    expect(await chrome.evaluate<string>('location.hash')).toBe('#/agents');
+    expect(await chrome.evaluate<string>('location.pathname')).not.toContain(link);
     // The experts come from the computer, through the relay: this one has none yet.
     await chrome.waitFor("document.body.innerText.includes('No experts yet.')");
     expect(
@@ -147,7 +151,7 @@ describe.skipIf(!ready)("a computer's page in the cloud", () => {
       mkdirSync(SHOTS, { recursive: true });
       writeFileSync(join(SHOTS, 'agents-computer.png'), await chrome.screenshot(true));
     }
-    await chrome.go('#/memories/you');
+    await chrome.goto(`${page}#/memories/you`);
     await chrome.waitFor("document.body.innerText.includes('Prefers short answers')");
     expect(chrome.errors).toEqual([]);
   }, 60_000);
