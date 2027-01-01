@@ -24,8 +24,8 @@ try {
   mkdirSync(top);
   for (const item of [
     ...['bin', 'docs', 'README.md', 'AGENTS.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
-    // The guides link to these two.
-    ...['compose.yaml', '.env.example'],
+    // The guides link to these.
+    ...['compose.yaml', 'compose.own-proxy.yaml', '.env.example'],
   ])
     cpSync(join(root, item), join(top, item), { recursive: true });
   // Links as they are: else Node writes the place they were built in, and the archive starts nowhere else.

@@ -15,7 +15,7 @@ MyPi Team is the MyPi server for a team's own machine. People and their agents c
 
 - **`server/` is an export** of the server that also runs MyPi Cloud. We change that code at its source, and it comes here with the
   next release. `server/lock.json` holds the checksum of each file, and `npm run check` names every one that differs.
-- Everything around it is made here: `bin/`, `Dockerfile`, `compose.yaml`, `docs/`, `scripts/` and `tests/`.
+- Everything around it is made here: `bin/`, `Dockerfile`, `compose.yaml`, `compose.own-proxy.yaml`, `docs/`, `scripts/` and `tests/`.
 - `npm run check` compares, builds and starts the server. `node scripts/pack.mjs && node scripts/try-archive.mjs` packs it and starts
   the archive in an empty place without a network.
 - The version stands in `package.json`, `README.md`, `.env.example`, `CHANGELOG.md`, `LICENSE` and `server/`. The check compares them.

@@ -30,7 +30,10 @@ docker compose up -d
 docker compose logs mypi-team
 ```
 
-**Without Docker,** with Node 24.22 or newer. The server listens on port 8420, behind your own HTTPS proxy:
+A proxy of your own already? Use [compose.own-proxy.yaml](compose.own-proxy.yaml) in place of `compose.yaml`; `MYPI_PORT` in `.env`
+sets the port it listens on.
+
+**Without Docker,** with Node 24.22 or newer. The server listens on port 8420 (`--port` for another), behind your own HTTPS proxy:
 
 ```sh
 base=https://github.com/Maitreyapatel/MyPi-team/releases/download/v0.39.0

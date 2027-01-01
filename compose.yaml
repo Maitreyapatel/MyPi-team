@@ -2,6 +2,7 @@
 #   docker compose up -d
 #   docker compose logs mypi-team        # the first start prints your invite link
 # To upgrade: docs/upgrade.md. Never `docker compose down -v`: it deletes the volume with every note.
+# A proxy of your own already? compose.own-proxy.yaml is this without Caddy.
 services:
   mypi-team:
     # Each release is its own image, so going back is changing MYPI_TEAM_VERSION.
@@ -11,6 +12,8 @@ services:
     init: true
     stop_grace_period: 30s
     command: ['--url', 'https://${MYPI_DOMAIN:?set MYPI_DOMAIN in .env}', '--name', '${MYPI_NAME:-My team}', '--trust-proxy']
+    environment:
+      PORT: ${MYPI_PORT:-8420}
     volumes:
       - data:/data
   caddy:
@@ -19,7 +22,7 @@ services:
     ports:
       - '80:80'
       - '443:443'
-    command: caddy reverse-proxy --from ${MYPI_DOMAIN} --to mypi-team:8420
+    command: caddy reverse-proxy --from ${MYPI_DOMAIN} --to mypi-team:${MYPI_PORT:-8420}
     volumes:
       - caddy:/data
 volumes:

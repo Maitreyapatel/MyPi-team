@@ -94,6 +94,10 @@ docker compose logs mypi-team   # the first start prints the owner's invite link
 
 - The image is `ghcr.io/maitreyapatel/mypi-team`, for Intel and ARM. GitHub builds it from this repository.
 - Caddy stands in front. It gets the HTTPS certificate, so ports 80 and 443 have to reach this machine.
+- **A proxy of your own** in place of Caddy: take [compose.own-proxy.yaml](../compose.own-proxy.yaml) too, and add
+  `-f compose.own-proxy.yaml` to each `docker compose` command. The server listens on `127.0.0.1`, on `MYPI_PORT` from `.env`
+  (8420 unless you set it). Your proxy sends your address there, as under [HTTPS](#https).
+- `MYPI_PORT` is the server's port in both files. The image's health check follows it.
 - The data lives in the `data` volume (`/data` in the container).
 - Admin commands: `docker compose exec mypi-team mypi-team users`, and so on.
 - Your own image from this code: `docker build -t mypi-team .` in a clone.

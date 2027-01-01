@@ -20,5 +20,6 @@ COPY --from=build --chown=node:node /data /data
 USER node
 VOLUME /data
 EXPOSE 8420
-HEALTHCHECK --interval=30s --timeout=5s CMD ["node", "-e", "fetch('http://127.0.0.1:8420/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+# The port the server listens on: PORT, as `start` reads it, else 8420.
+HEALTHCHECK --interval=30s --timeout=5s CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8420)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 ENTRYPOINT ["mypi-team", "start"]

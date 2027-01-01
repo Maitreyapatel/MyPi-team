@@ -1,0 +1,25 @@
+# MyPi Team behind a proxy of your own (nginx, Traefik, another Caddy), without the Caddy of compose.yaml. Set the lines in .env,
+# MYPI_PORT too if 8420 is taken, then:
+#   docker compose -f compose.own-proxy.yaml up -d
+#   docker compose -f compose.own-proxy.yaml logs mypi-team   # the first start prints your invite link
+# Your proxy sends https://MYPI_DOMAIN to http://127.0.0.1:MYPI_PORT, passes on Host, and sets X-Forwarded-For and
+# X-Forwarded-Proto. In the same folder as compose.yaml, both use the same data volume.
+# To upgrade: docs/upgrade.md. Never `docker compose down -v`: it deletes the volume with every note.
+services:
+  mypi-team:
+    # Each release is its own image, so going back is changing MYPI_TEAM_VERSION.
+    image: ghcr.io/maitreyapatel/mypi-team:${MYPI_TEAM_VERSION:?set MYPI_TEAM_VERSION in .env}
+    restart: unless-stopped
+    # Signals reach the server, and a stop gets time to finish requests and close the database.
+    init: true
+    stop_grace_period: 30s
+    command: ['--url', 'https://${MYPI_DOMAIN:?set MYPI_DOMAIN in .env}', '--name', '${MYPI_NAME:-My team}', '--trust-proxy']
+    environment:
+      PORT: ${MYPI_PORT:-8420}
+    # Only this machine reaches it: your proxy is the way in.
+    ports:
+      - '127.0.0.1:${MYPI_PORT:-8420}:${MYPI_PORT:-8420}'
+    volumes:
+      - data:/data
+volumes:
+  data:
